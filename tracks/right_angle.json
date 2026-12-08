@@ -1,0 +1,124 @@
+{
+  "schema": "track/1.0",
+  "project": "right_angle",
+  "label": "直角转弯",
+  "units": "m",
+  "sources": {
+    "geometry": "GA 1029—2022 表10/11/12、图9/10/11",
+    "judging": {
+      "operation": "GA 1026—2022 5.2.7",
+      "judging": "GA 1026—2022 6.2.3.6",
+      "geometry": "GA 1029—2022 表12 / 图11"
+    },
+    "generatedFrom": [
+      "track/track.wang.json",
+      "outline/outline.json"
+    ]
+  },
+  "toExamFrame": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dtheta": 0.0
+  },
+  "spawn": {
+    "x": -3.0,
+    "y": 3.355,
+    "theta": 0.0
+  },
+  "regions": [
+    {
+      "id": "right_angle_zone",
+      "polygon": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          6.71,
+          0.0
+        ],
+        [
+          6.71,
+          6.71
+        ],
+        [
+          3.11,
+          6.71
+        ],
+        [
+          3.11,
+          3.6
+        ],
+        [
+          0.0,
+          3.6
+        ]
+      ],
+      "tags": [
+        "zone"
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "id": "ra_edge_outer",
+      "kind": "edge",
+      "a": [
+        0.0,
+        0.0
+      ],
+      "b": [
+        6.71,
+        6.71
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        1.0
+      ],
+      "judge": "wheel"
+    },
+    {
+      "id": "ra_edge_inner",
+      "kind": "edge",
+      "a": [
+        0.0,
+        3.6
+      ],
+      "b": [
+        3.11,
+        6.71
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "wheel"
+    }
+  ],
+  "arcs": [],
+  "poles": [],
+  "rules": {
+    "R02": {
+      "enabled": true
+    },
+    "R03": {
+      "enabled": true
+    },
+    "R13": {
+      "enabled": true
+    }
+  },
+  "bbox": {
+    "x0": 0.0,
+    "y0": 0.0,
+    "x1": 6.71,
+    "y1": 6.71
+  },
+  "corner": {
+    "angleDeg": 90.0,
+    "innerFillet": 0.0,
+    "approachLength": 6.71
+  }
+}

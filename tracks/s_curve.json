@@ -1,0 +1,134 @@
+{
+  "schema": "track/1.0",
+  "project": "s_curve",
+  "label": "曲线行驶",
+  "units": "m",
+  "sources": {
+    "geometry": "GA 1029—2022 表10/11/12、图9/10/11",
+    "judging": {
+      "operation": "GA 1026—2022 5.2.6",
+      "judging": "GA 1026—2022 6.2.3.5",
+      "geometry": "GA 1029—2022 表11 / 图10；弧长 3/8 圆周见 GB/T 30341—2013"
+    },
+    "generatedFrom": [
+      "track/track.wang.json",
+      "outline/outline.json"
+    ]
+  },
+  "toExamFrame": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dtheta": 0.0
+  },
+  "spawn": {
+    "x": -4.5,
+    "y": -4.066,
+    "theta": 0.0
+  },
+  "regions": [
+    {
+      "id": "s_curve_zone",
+      "polygon": [
+        [
+          -1.5,
+          -12.631728
+        ],
+        [
+          24.631728,
+          -12.631728
+        ],
+        [
+          24.631728,
+          4.5
+        ],
+        [
+          -1.5,
+          4.5
+        ]
+      ],
+      "tags": [
+        "zone"
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "id": "curve_edge_A",
+      "kind": "edge",
+      "a": [
+        0.0,
+        3.0
+      ],
+      "b": [
+        19.631728,
+        -11.131728
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.58422,
+        0.811595
+      ],
+      "judge": "none"
+    },
+    {
+      "id": "curve_edge_B",
+      "kind": "edge",
+      "a": [
+        3.5,
+        3.0
+      ],
+      "b": [
+        23.131728,
+        -11.131728
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        -0.58422,
+        -0.811595
+      ],
+      "judge": "none"
+    }
+  ],
+  "arcs": [
+    {
+      "id": "arc1",
+      "center": [
+        7.5,
+        0.0
+      ],
+      "radius": 5.75,
+      "a0": -3.141593,
+      "a1": -0.785398,
+      "width": 3.5,
+      "side": "both"
+    },
+    {
+      "id": "arc2",
+      "center": [
+        15.631728,
+        -8.131728
+      ],
+      "radius": 5.75,
+      "a0": 2.356194,
+      "a1": 0.0,
+      "width": 3.5,
+      "side": "both"
+    }
+  ],
+  "poles": [],
+  "rules": {
+    "R02": {
+      "enabled": true
+    },
+    "R03": {
+      "enabled": true
+    }
+  },
+  "bbox": {
+    "x0": -1.5,
+    "y0": -12.6317,
+    "x1": 24.6317,
+    "y1": 4.5
+  },
+  "note": "lines 仅供显示参考，判定只用 arcs（解析解）"
+}

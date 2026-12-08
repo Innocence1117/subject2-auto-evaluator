@@ -1,0 +1,212 @@
+{
+  "schema": "track/1.0",
+  "project": "hill_start",
+  "label": "坡道定点停车与起步",
+  "units": "m",
+  "sources": {
+    "geometry": "GA 1029—2022 表10/11/12、图9/10/11",
+    "judging": {
+      "operation": "GA 1026—2022 5.2.4",
+      "judging": "GA 1026—2022 6.2.3.3",
+      "geometry": "GA 1029—2022 表10 / 图9"
+    },
+    "generatedFrom": [
+      "track/track.wang.json",
+      "outline/outline.json"
+    ]
+  },
+  "toExamFrame": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dtheta": 0.0
+  },
+  "spawn": {
+    "x": -3.0,
+    "y": 0.0,
+    "theta": 0.0
+  },
+  "regions": [
+    {
+      "id": "hill_start_zone",
+      "polygon": [
+        [
+          0.0,
+          -1.6
+        ],
+        [
+          4.0,
+          -1.6
+        ],
+        [
+          23.900744,
+          -1.6
+        ],
+        [
+          27.900744,
+          -1.6
+        ],
+        [
+          27.900744,
+          1.6
+        ],
+        [
+          23.900744,
+          1.6
+        ],
+        [
+          4.0,
+          1.6
+        ],
+        [
+          0.0,
+          1.6
+        ]
+      ],
+      "tags": [
+        "zone"
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "id": "hill_edge_left",
+      "kind": "edge",
+      "a": [
+        0.0,
+        1.6
+      ],
+      "b": [
+        27.900744,
+        1.6
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "hill_edge_right",
+      "kind": "edge",
+      "a": [
+        0.0,
+        -1.6
+      ],
+      "b": [
+        27.900744,
+        -1.6
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        1.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "hill_stop_pole_line",
+      "kind": "stop_pole_line",
+      "a": [
+        20.915632,
+        -1.6
+      ],
+      "b": [
+        20.915632,
+        1.6
+      ],
+      "width": 0.2985,
+      "insideNormal": [
+        0.0,
+        0.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "hill_control_line_before",
+      "kind": "control_line",
+      "a": [
+        20.268858,
+        -1.6
+      ],
+      "b": [
+        20.268858,
+        1.6
+      ],
+      "width": 0.1493,
+      "insideNormal": [
+        0.0,
+        0.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "hill_control_line_after",
+      "kind": "control_line",
+      "a": [
+        21.562406,
+        -1.6
+      ],
+      "b": [
+        21.562406,
+        1.6
+      ],
+      "width": 0.1493,
+      "insideNormal": [
+        0.0,
+        0.0
+      ],
+      "judge": "body"
+    }
+  ],
+  "arcs": [],
+  "poles": [
+    {
+      "id": "hill_pole_left",
+      "p": [
+        20.915632,
+        1.85
+      ],
+      "radius": 0.05
+    },
+    {
+      "id": "hill_pole_right",
+      "p": [
+        20.915632,
+        -1.85
+      ],
+      "radius": 0.05
+    }
+  ],
+  "rules": {
+    "R03": {
+      "enabled": true
+    },
+    "R09": {
+      "enabled": true
+    },
+    "R10": {
+      "enabled": true
+    },
+    "R11": {
+      "enabled": true
+    },
+    "R12": {
+      "enabled": true
+    }
+  },
+  "bbox": {
+    "x0": 0.0,
+    "y0": -1.6,
+    "x1": 27.9007,
+    "y1": 1.6
+  },
+  "slope": {
+    "grade": 0.1,
+    "angleRad": 0.099669,
+    "slopeLength": 20.0,
+    "horizontalRun": 19.900744,
+    "rise": 1.990074,
+    "note": "2D 坐标是水平投影；R09/R11/R12 的沿坡距离 = dx / cos(atan(grade))"
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "schema": "track/1.0",
+  "project": "reverse_park",
+  "label": "倒车入库",
+  "units": "m",
+  "sources": {
+    "geometry": "models/场地白模.obj 实测包围盒（2D 约定 y = -z_3d）",
+    "judging": {
+      "project_rules": [
+        "R01",
+        "R03",
+        "R04",
+        "R05",
+        "R06"
+      ]
+    }
+  },
+  "toExamFrame": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dtheta": 0.0
+  },
+  "spawn": {
+    "x": -3.0,
+    "y": 0.0,
+    "theta": 0.0
+  },
+  "regions": [
+    {
+      "id": "reverse_park_zone",
+      "polygon": [
+        [
+          -6.71,
+          -4.5
+        ],
+        [
+          5.17,
+          -4.5
+        ],
+        [
+          5.17,
+          4.5
+        ],
+        [
+          -6.71,
+          4.5
+        ]
+      ],
+      "tags": [
+        "zone"
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "id": "lib_left",
+      "kind": "solid",
+      "a": [
+        0.0,
+        1.155
+      ],
+      "b": [
+        5.17,
+        1.155
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "lib_right",
+      "kind": "solid",
+      "a": [
+        0.0,
+        -1.155
+      ],
+      "b": [
+        5.17,
+        -1.155
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        1.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "lib_back",
+      "kind": "solid",
+      "a": [
+        5.17,
+        -1.155
+      ],
+      "b": [
+        5.17,
+        1.155
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        -1.0,
+        0.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "lib_mouth",
+      "kind": "solid",
+      "a": [
+        0.0,
+        -1.155
+      ],
+      "b": [
+        0.0,
+        1.155
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        1.0,
+        0.0
+      ],
+      "judge": "none"
+    },
+    {
+      "id": "lane_near",
+      "kind": "solid",
+      "a": [
+        0.0,
+        -4.5
+      ],
+      "b": [
+        0.0,
+        4.5
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        1.0,
+        0.0
+      ],
+      "judge": "none"
+    },
+    {
+      "id": "lane_far",
+      "kind": "solid",
+      "a": [
+        -6.71,
+        -4.5
+      ],
+      "b": [
+        -6.71,
+        4.5
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        1.0,
+        0.0
+      ],
+      "judge": "wheel"
+    },
+    {
+      "id": "lane_left",
+      "kind": "solid",
+      "a": [
+        -6.71,
+        4.5
+      ],
+      "b": [
+        0.0,
+        4.5
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "wheel"
+    },
+    {
+      "id": "lane_right",
+      "kind": "solid",
+      "a": [
+        -6.71,
+        -4.5
+      ],
+      "b": [
+        0.0,
+        -4.5
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        1.0
+      ],
+      "judge": "wheel"
+    }
+  ],
+  "arcs": [],
+  "poles": [],
+  "rules": {
+    "R01": {
+      "enabled": true
+    },
+    "R03": {
+      "enabled": true
+    },
+    "R04": {
+      "enabled": true
+    },
+    "R05": {
+      "enabled": true
+    },
+    "R06": {
+      "enabled": true
+    }
+  },
+  "bbox": {
+    "x0": -6.71,
+    "y0": -4.5,
+    "x1": 5.17,
+    "y1": 4.5
+  },
+  "openQuestions": [
+    "模型里只有 1 个库位，规则书要求左右两库（序 0.60 间距）——R05 顺序判定需要第二库，待陈林楠补模型后再补数据"
+  ]
+}

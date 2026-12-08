@@ -1,0 +1,210 @@
+{
+  "schema": "track/1.0",
+  "project": "parallel_park",
+  "label": "侧方停车",
+  "units": "m",
+  "sources": {
+    "geometry": "models/场地白模.obj 实测包围盒（2D 约定 y = -z_3d）",
+    "judging": {
+      "project_rules": [
+        "R01",
+        "R03",
+        "R04",
+        "R07",
+        "R08"
+      ]
+    }
+  },
+  "toExamFrame": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dtheta": 0.0
+  },
+  "spawn": {
+    "x": 2.0,
+    "y": 10.2,
+    "theta": 0.0
+  },
+  "regions": [
+    {
+      "id": "parallel_park_zone",
+      "polygon": [
+        [
+          0.0,
+          6.0
+        ],
+        [
+          19.6,
+          6.0
+        ],
+        [
+          19.6,
+          11.87
+        ],
+        [
+          0.0,
+          11.87
+        ]
+      ],
+      "tags": [
+        "zone"
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "id": "spot_front",
+      "kind": "solid",
+      "a": [
+        0.0,
+        6.0
+      ],
+      "b": [
+        7.71,
+        6.0
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        1.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "spot_back",
+      "kind": "solid",
+      "a": [
+        0.0,
+        8.51
+      ],
+      "b": [
+        7.71,
+        8.51
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "spot_left",
+      "kind": "solid",
+      "a": [
+        0.0,
+        6.0
+      ],
+      "b": [
+        0.0,
+        8.51
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        1.0,
+        0.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "spot_right",
+      "kind": "solid",
+      "a": [
+        7.71,
+        6.0
+      ],
+      "b": [
+        7.71,
+        8.51
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        -1.0,
+        0.0
+      ],
+      "judge": "body"
+    },
+    {
+      "id": "lane_outer",
+      "kind": "solid",
+      "a": [
+        0.0,
+        11.87
+      ],
+      "b": [
+        19.6,
+        11.87
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "wheel"
+    },
+    {
+      "id": "lane_end_l",
+      "kind": "solid",
+      "a": [
+        0.0,
+        8.51
+      ],
+      "b": [
+        0.0,
+        11.87
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        1.0,
+        0.0
+      ],
+      "judge": "wheel"
+    },
+    {
+      "id": "lane_end_r",
+      "kind": "solid",
+      "a": [
+        19.6,
+        8.51
+      ],
+      "b": [
+        19.6,
+        11.87
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        -1.0,
+        0.0
+      ],
+      "judge": "wheel"
+    }
+  ],
+  "arcs": [],
+  "poles": [],
+  "rules": {
+    "R01": {
+      "enabled": true
+    },
+    "R03": {
+      "enabled": true
+    },
+    "R04": {
+      "enabled": true
+    },
+    "R07": {
+      "enabled": true
+    },
+    "R08": {
+      "enabled": true
+    }
+  },
+  "bbox": {
+    "x0": 0.0,
+    "y0": 6.0,
+    "x1": 19.6,
+    "y1": 11.87
+  },
+  "openQuestions": [
+    "库位前端 4 根桩杆未建模（R08 需要），待补 poles 后启用"
+  ]
+}
