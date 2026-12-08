@@ -1,0 +1,10 @@
+{
+ "caseId": "RP-STD-01",
+ "project": "reverse_park",
+ "verdict": "pass",
+ "violations": [],
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-08",
+ "basis": "GA 1026—2022 5.2.2 / 6.2.3.1（对照组：居中入库，不应有任何违规）",
+ "tolerance": {}
+}

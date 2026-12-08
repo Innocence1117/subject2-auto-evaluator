@@ -1,0 +1,21 @@
+{
+ "caseId": "RP-BODY-01",
+ "project": "reverse_park",
+ "verdict": "fail",
+ "violations": [
+  {
+   "ruleId": "R01",
+   "lineId": "lib_left",
+   "part": "body",
+   "tStart": 2.26,
+   "penetration": 0.2443
+  }
+ ],
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-08",
+ "basis": "GA 1026—2022 5.2.2 / 6.2.3.1 倒车入库：车身出线，不合格",
+ "tolerance": {
+  "tStart": 0.1,
+  "penetration": 0.02
+ }
+}
