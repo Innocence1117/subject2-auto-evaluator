@@ -1,0 +1,94 @@
+/**
+ * R01 车身出线的用例回归。
+ *
+ * 两条对照：
+ *   RP-BODY-01  该挂的必须挂（车身右侧越线 24cm）
+ *   RP-STD-01   该过的必须过（同一条路线，居中入库）
+ *
+ * 第二条比第一条更重要：只有"该挂的挂了"不能证明判定器有效，
+ * 一个永远返回不合格的实现也能通过第一条。
+ */
+
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { judge } from "./engine.ts";
+import type { Pose } from "./types.ts";
+
+interface TrajectoryFile {
+  caseId: string;
+  project: string;
+  dt?: number;
+  frames: Array<{ t?: number; x: number; y: number; theta: number; v?: number }>;
+}
+
+interface ExpectedFile {
+  caseId: string;
+  project: string;
+  verdict: "pass" | "fail";
+  violations: Array<{
+    ruleId: string;
+    lineId?: string;
+    part?: string;
+    tStart?: number;
+    penetration?: number;
+  }>;
+  tolerance?: { tStart?: number; penetration?: number };
+  labeledBy?: string;
+}
+
+const CASES = ["RP-BODY-01", "RP-STD-01"];
+
+function load<T>(path: string): T {
+  return JSON.parse(readFileSync(path, "utf-8")) as T;
+}
+
+describe("R01 车身出线", () => {
+  for (const id of CASES) {
+    describe(id, () => {
+      const traj = load<TrajectoryFile>(`cases/${id}/trajectory.json`);
+      const expected = load<ExpectedFile>(`cases/${id}/expected.json`);
+      const track = load<{ project: string; lines: never[] }>(
+        `tracks/${expected.project}.json`,
+      );
+      const frames: Pose[] = traj.frames.map((f, i) => ({
+        t: f.t ?? i * (traj.dt ?? 1 / 20),
+        x: f.x,
+        y: f.y,
+        theta: f.theta,
+        v: f.v,
+      }));
+
+      it("结论与人工标注一致", () => {
+        const result = judge(track as never, frames);
+        expect(result.verdict, result.failReason ?? "").toBe(expected.verdict);
+      });
+
+      it("违规条目对得上（规则、部位、时刻、深度）", () => {
+        const result = judge(track as never, frames);
+        expect(result.violations).toHaveLength(expected.violations.length);
+
+        expected.violations.forEach((want, i) => {
+          const got = result.violations[i];
+          expect(got.ruleId).toBe(want.ruleId);
+          if (want.lineId) expect(got.lineId).toBe(want.lineId);
+          if (want.part) expect(got.part).toBe(want.part);
+          if (want.tStart !== undefined) {
+            expect(Math.abs(got.tStart - want.tStart)).toBeLessThanOrEqual(
+              expected.tolerance?.tStart ?? 0.1,
+            );
+          }
+          if (want.penetration !== undefined) {
+            expect(Math.abs(got.penetration - want.penetration)).toBeLessThanOrEqual(
+              expected.tolerance?.penetration ?? 0.02,
+            );
+          }
+        });
+      });
+
+      it("标注人已署名（硬指标要求人工先判）", () => {
+        expect(expected.labeledBy).toBeTruthy();
+      });
+    });
+  }
+});

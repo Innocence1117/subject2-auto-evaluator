@@ -1,0 +1,110 @@
+/**
+ * 二维几何内核 —— 判定的全部数学都在这里，不依赖 DOM / Three.js。
+ *
+ * 设计见 docs/coords.md：
+ *  - 车身是矩形，参考点是后轴中心
+ *  - 判定界取标线**外沿**，越过外沿 2cm 才算违规
+ *  - 低采样率靠扫掠（相邻帧之间插子步）
+ */
+
+import type { FieldLine, Pose, Vec2, VehicleSpec } from "./types";
+
+export const TOL = 0.02; // 建模容差 2cm
+export const SUBSTEPS = 4; // 扫掠子步数
+
+/** 绕原点旋转 */
+export function rotate(p: Vec2, theta: number): Vec2 {
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  return [p[0] * c - p[1] * s, p[0] * s + p[1] * c];
+}
+
+/** 车身四角（世界坐标，逆时针） */
+export function bodyCorners(pose: Pose, v: VehicleSpec): Vec2[] {
+  const halfW = v.width / 2;
+  const local: Vec2[] = [
+    [-v.rearOverhang, -halfW],
+    [v.wheelbase + v.frontOverhang, -halfW],
+    [v.wheelbase + v.frontOverhang, halfW],
+    [-v.rearOverhang, halfW],
+  ];
+  return local.map((p) => {
+    const r = rotate(p, pose.theta);
+    return [pose.x + r[0], pose.y + r[1]] as Vec2;
+  });
+}
+
+/**
+ * 凸多边形对半平面的有向距离闭式解：角点到直线取最小值。
+ *
+ * 返回 >0 表示完全在合法侧；<0 表示已越界，绝对值是侵入深度。
+ * 线以"中心线 + 半宽"建模，判定界是**外沿**，所以要把半宽减掉。
+ */
+export function minSignedDistance(poly: Vec2[], line: FieldLine): number {
+  const [nx, ny] = line.insideNormal;
+  if (nx === 0 && ny === 0) return Infinity; // 该线不判压线
+  const half = line.width / 2;
+  let min = Infinity;
+  for (const p of poly) {
+    const d = nx * (p[0] - line.a[0]) + ny * (p[1] - line.a[1]);
+    if (d < min) min = d;
+  }
+  // 越过的深度从"外沿"起算
+  return min + half;
+}
+
+/** Andrew monotone chain 凸包（后续轮询、轮胎判定会用到） */
+export function convexHull(points: Vec2[]): Vec2[] {
+  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (pts.length <= 2) return pts;
+  const cross = (o: Vec2, a: Vec2, b: Vec2) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: Vec2[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: Vec2[] = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
+/** 位姿插值：位置线性，角度走最短弧 */
+export function lerpPose(a: Pose, b: Pose, s: number): Pose {
+  let dTheta = b.theta - a.theta;
+  while (dTheta > Math.PI) dTheta -= 2 * Math.PI;
+  while (dTheta < -Math.PI) dTheta += 2 * Math.PI;
+  return {
+    t: a.t + (b.t - a.t) * s,
+    x: a.x + (b.x - a.x) * s,
+    y: a.y + (b.y - a.y) * s,
+    theta: a.theta + dTheta * s,
+  };
+}
+
+/**
+ * 相邻两帧之间的扫掠：在子步上取车身角点，返回这些角点的集合。
+ * （对"角点到直线取最小有向距离"来说，子步角点集合与凸包等价，且更省。）
+ */
+export function sweepCorners(a: Pose, b: Pose, v: VehicleSpec, substeps = SUBSTEPS): Vec2[] {
+  const out: Vec2[] = [];
+  for (let i = 0; i <= substeps; i++) {
+    out.push(...bodyCorners(lerpPose(a, b, i / substeps), v));
+  }
+  return out;
+}
+
+/** 点到线段的最短距离（轮胎 / 桩杆判定用） */
+export function pointSegmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+  let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}

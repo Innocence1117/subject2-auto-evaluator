@@ -1,0 +1,64 @@
+/** 判定层共用类型。纯数据，不依赖 DOM / Three.js。 */
+
+export type Vec2 = [number, number];
+
+/** 一帧位姿：后轴中心 + 车头方向（弧度） */
+export interface Pose {
+  t: number;
+  x: number;
+  y: number;
+  theta: number;
+  /** 带符号速度，m/s；倒车为负 */
+  v?: number;
+}
+
+/** 场地线（与 tracks/*.json 的 FieldLine 同构） */
+export interface FieldLine {
+  id: string;
+  kind?: string;
+  a: Vec2;
+  b: Vec2;
+  width: number;
+  /** 指向合法一侧的单位法向；[0,0] 表示该线不判压线 */
+  insideNormal: Vec2;
+  judge: "body" | "wheel" | "none";
+}
+
+/** 参考车几何（换车型时换这一份） */
+export interface VehicleSpec {
+  length: number;
+  width: number;
+  wheelbase: number;
+  frontOverhang: number;
+  rearOverhang: number;
+  trackWidth: number;
+}
+
+/** 一条违规。字段与规则表 §5 对齐，缺一即视为实现不合规。 */
+export interface Violation {
+  ruleId: string;
+  /** 秒，0.01 精度 */
+  tStart: number;
+  tEnd: number;
+  /** 越界深度，m，取全程最大值 */
+  penetration: number;
+  /** 哪个部位：body / 左前轮 / 右后轮 … */
+  part: string;
+  /** 触发的是哪条线 */
+  lineId: string;
+  worst: { t: number; pose: Pose };
+}
+
+export interface TrackLike {
+  project: string;
+  lines: FieldLine[];
+  rules?: Record<string, unknown>;
+}
+
+export interface JudgeResult {
+  verdict: "pass" | "fail";
+  /** 满分 100；只有扣分类规则会改它 */
+  score: number;
+  failReason?: string;
+  violations: Violation[];
+}
