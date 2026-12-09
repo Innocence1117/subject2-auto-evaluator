@@ -1,7 +1,7 @@
 /**
  * 判定引擎入口。
  *
- * 现在只接了 R01（车身出线），其余规则按同一形状往里加：
+ * 已接入 R01（车身出线）、R04（项目超时），其余规则按同一形状往里加：
  *   export function judgeRxx(frames, track, v, tol): Violation[]
  * 引擎只负责「跑规则 → 汇总 → 出结论」，不含任何几何细节。
  *
@@ -12,6 +12,7 @@
 
 import { TOL } from "./geometry.ts";
 import { judgeR01 } from "./rules/r01.ts";
+import { judgeR04 } from "./rules/r04.ts";
 import type { FieldLine, JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -25,6 +26,28 @@ export const VEHICLE: VehicleSpec = {
 };
 
 export const PASS_LINE = 80;
+
+/**
+ * 判"不合格"（而非扣分）的规则。
+ * 加新规则时只改这里 + `failReasonOf`，别在下面写一串 if。
+ */
+const FAIL_RULES = new Set(["R01", "R04"]);
+
+/** 一句话理由 —— 报告页直接展示，必须能自己讲清楚，不靠读者去查代码 */
+function failReasonOf(x: Violation): string {
+  switch (x.ruleId) {
+    case "R01":
+      return `R01 车身出线（${x.lineId}，最大侵入 ${(x.penetration * 100).toFixed(1)}cm）`;
+    case "R04": {
+      const t = x.timing;
+      return t
+        ? `R04 项目超时（耗时 ${t.duration.toFixed(1)}s / 限 ${t.limit}s，超 ${t.overrun.toFixed(1)}s）`
+        : "R04 项目超时";
+    }
+    default:
+      return `${x.ruleId} 违规`;
+  }
+}
 
 export interface JudgeOptions {
   vehicle?: VehicleSpec;
@@ -41,18 +64,19 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
 
   const violations: Violation[] = [
     ...judgeR01(frames, track.lines as FieldLine[], v, tol),
-    // R02…R14 待接入
+    ...judgeR04(frames, track, v),
+    // R03 / R05 / R06 …R14 待接入
   ];
 
   // 按发生时刻排序，报告里时间轴才对得上
   violations.sort((a, b) => a.tStart - b.tStart);
 
-  const failed = violations.find((x) => x.ruleId === "R01");
+  const failed = violations.find((x) => FAIL_RULES.has(x.ruleId));
   if (failed) {
     return {
       verdict: "fail",
       score: 0,
-      failReason: `${failed.ruleId} 车身出线（${failed.lineId}，最大侵入 ${(failed.penetration * 100).toFixed(1)}cm）`,
+      failReason: failReasonOf(failed),
       violations,
     };
   }

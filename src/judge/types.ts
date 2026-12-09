@@ -34,24 +34,50 @@ export interface VehicleSpec {
   trackWidth: number;
 }
 
+/** 场地区域（触发区 / 库位 / 车道），与 tracks/*.json 的 `regions[]` 同构 */
+export interface Region {
+  id: string;
+  polygon: Vec2[];
+  tags: string[];
+}
+
+/**
+ * 纯时序规则的量化证据，单位 s（目前只有 R04 用）。
+ *
+ * 几何违规的证据是"越界多深"（`penetration`），时序违规的证据是"拖了多久"，
+ * 两者形状不同，所以分开留字段，而不是把秒塞进米里。
+ */
+export interface TimingEvidence {
+  /** 项目内耗时 = tEnd − tStart */
+  duration: number;
+  /** 该项目的允许时间 */
+  limit: number;
+  /** 超时量 = duration − limit（>0 才成立） */
+  overrun: number;
+}
+
 /** 一条违规。字段与规则表 §5 对齐，缺一即视为实现不合规。 */
 export interface Violation {
   ruleId: string;
   /** 秒，0.01 精度 */
   tStart: number;
   tEnd: number;
-  /** 越界深度，m，取全程最大值 */
+  /** 越界深度，m，取全程最大值；纯时序规则（R04）无几何深度，记 0 */
   penetration: number;
   /** 哪个部位：body / 左前轮 / 右后轮 … */
   part: string;
-  /** 触发的是哪条线 */
+  /** 触发对象 id：线 id；时序规则的触发区（区域 id）；R08 的桩杆 id */
   lineId: string;
+  /** 时序规则的"拖了多久"（R04）；几何违规不需要这个字段 */
+  timing?: TimingEvidence;
   worst: { t: number; pose: Pose };
 }
 
 export interface TrackLike {
   project: string;
   lines: FieldLine[];
+  /** 判定用的区域多边形（R04 的触发区在 tags 里含 "zone"） */
+  regions?: Region[];
   rules?: Record<string, unknown>;
 }
 

@@ -98,6 +98,40 @@ export function sweepCorners(a: Pose, b: Pose, v: VehicleSpec, substeps = SUBSTE
   return out;
 }
 
+/**
+ * 车身几何中心（矩形均匀，即"质心"）。
+ *
+ * 与后轴中心的距离 = 车长/2 − 后悬 = 1.2365 m，正是 `assets.manifest.json`
+ * 里登记的 `translateToRearAxle` —— 两处对不上说明车型参数被改过。
+ *
+ * 项目触发区的进出判定用质心（规则表 §4），**不要**拿后轴中心直接当车身位置。
+ */
+export function bodyCentroid(pose: Pose, v: VehicleSpec): Vec2 {
+  const r = rotate([v.length / 2 - v.rearOverhang, 0], pose.theta);
+  return [pose.x + r[0], pose.y + r[1]];
+}
+
+/**
+ * 点是否在多边形内（射线法，偶奇规则）。
+ *
+ * 用于"车身是否进入项目触发区"。边界上的点**不保证**稳定落在内或外，
+ * 所以调用方不要指望用它做"压线"判定 —— 压线用 `minSignedDistance`。
+ * 射线法对凹多边形同样成立（如坡道那张 8 边形）。
+ */
+export function pointInPolygon(p: Vec2, polygon: Vec2[]): boolean {
+  const [x, y] = p;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i];
+    const [xj, yj] = polygon[j];
+    // 只数"向上穿过的边"，且交点必须在 p 的右边
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 /** 点到线段的最短距离（轮胎 / 桩杆判定用） */
 export function pointSegmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
   const dx = b[0] - a[0];
