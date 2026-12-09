@@ -6,7 +6,7 @@ const { judge } = await import("../src/judge/engine.ts");
 let pass = 0, fail = 0;
 const ok = (m, c, d="") => { if (c) { pass++; console.log("  ✓ " + m); } else { fail++; console.log("  ✗ " + m + " " + d); } };
 
-for (const id of ["RP-BODY-01", "RP-STD-01"]) {
+for (const id of ["RP-BODY-01", "RP-STD-01", "RP-TIME-01"]) {
   const traj = load(`cases/${id}/trajectory.json`);
   const exp = load(`cases/${id}/expected.json`);
   const track = load(`tracks/${exp.project}.json`);
