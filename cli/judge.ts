@@ -75,9 +75,12 @@ function main(argv: string[]): number {
       : result.violations.map((v) => ({
           ruleId: v.ruleId,
           tStart: v.tStart,
+          tEnd: v.tEnd,
           penetration: v.penetration,
           part: v.part,
           lineId: v.lineId,
+          // 时序证据（R04）不能在这层丢掉，否则报告只剩一个 ruleId
+          timing: v.timing ?? null,
         })),
   };
 
