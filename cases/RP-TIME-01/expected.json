@@ -1,0 +1,19 @@
+{
+ "caseId": "RP-TIME-01",
+ "project": "reverse_park",
+ "verdict": "fail",
+ "violations": [
+  {
+   "ruleId": "R04",
+   "lineId": "reverse_park_zone",
+   "part": "body",
+   "tStart": 2.6
+  }
+ ],
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-09",
+ "basis": "GA 1026—2022 5.2.2 / 6.2.3.1 倒车入库：项目用时超过 210s，不合格",
+ "tolerance": {
+  "tStart": 0.2
+ }
+}
