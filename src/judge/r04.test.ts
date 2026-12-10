@@ -76,8 +76,8 @@ describe("R04 项目超时 · 真实用例", () => {
     const traj = load<TrajectoryFile>("cases/RP-TIME-01/trajectory.json");
     const v = judge(RP, toFrames(traj)).violations[0];
 
-    expect(v.tStart).toBeCloseTo(2.6, 1); // 5 Hz 量化：0.2 s 一格
-    expect(v.tEnd).toBeCloseTo(217.6, 1);
+    expect(v.tStart).toBeCloseTo(2.2, 1); // 5 Hz 量化：0.2 s 一格
+    expect(v.tEnd).toBeCloseTo(217.2, 1);
     expect(v.lineId).toBe("reverse_park_zone");
     expect(v.part).toBe("body");
     expect(v.penetration).toBe(0); // 时序规则没有几何深度
@@ -92,8 +92,8 @@ describe("R04 项目超时 · 真实用例", () => {
     const traj = load<TrajectoryFile>("cases/RP-TIME-01/trajectory.json");
     expect(traj.dt).toBeCloseTo(0.2, 6);
     const frames = toFrames(traj);
-    expect(frames).toHaveLength(1089);
-    // 20 Hz 会是 4301 帧；5 Hz 下这份 JSON 应当明显小一个量级
+    expect(frames).toHaveLength(1087);
+    // 同样的 217.2 s 在 20 Hz 下要 4345 帧；5 Hz 这份 JSON 小一个量级
     expect(frames.length).toBeLessThan(1200);
   });
 

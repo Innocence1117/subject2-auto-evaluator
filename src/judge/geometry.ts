@@ -132,6 +132,31 @@ export function pointInPolygon(p: Vec2, polygon: Vec2[]): boolean {
   return inside;
 }
 
+/**
+ * 点到**凸**多边形的有向距离：>0 在内、<0 在外，绝对值是到最近边的距离。
+ *
+ * 要求多边形按 CCW 给出（coords.md §5.2 的 `Region.polygon` 约定）：
+ * CCW 时每条有向边的左侧就是内部，左法向 = (-dy, dx)。
+ *
+ * 用于 R06「车身是否完全在库内」——判定界取线的**外沿**，
+ * 所以库位多边形本身就应该是内沿（中心线 ± 半宽算过再喂进来）。
+ * 凹多边形不能用这个（会给出偏大的值），凹的要逐边判。
+ */
+export function polygonSignedDistance(p: Vec2, polygon: Vec2[]): number {
+  let min = Infinity;
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % polygon.length];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (len === 0) continue;
+    const d = (-dy * (p[0] - a[0]) + dx * (p[1] - a[1])) / len;
+    if (d < min) min = d;
+  }
+  return min;
+}
+
 /** 点到线段的最短距离（轮胎 / 桩杆判定用） */
 export function pointSegmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
   const dx = b[0] - a[0];

@@ -1,7 +1,7 @@
 /**
  * 判定引擎入口。
  *
- * 已接入 R01（车身出线）、R04（项目超时），其余规则按同一形状往里加：
+ * 已接入 R01（车身出线）、R04（项目超时）、R06（未完全入位），其余规则按同一形状往里加：
  *   export function judgeRxx(frames, track, v, tol): Violation[]
  * 引擎只负责「跑规则 → 汇总 → 出结论」，不含任何几何细节。
  *
@@ -13,6 +13,7 @@
 import { TOL } from "./geometry.ts";
 import { judgeR01 } from "./rules/r01.ts";
 import { judgeR04 } from "./rules/r04.ts";
+import { judgeR06 } from "./rules/r06.ts";
 import type { FieldLine, JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -31,7 +32,7 @@ export const PASS_LINE = 80;
  * 判"不合格"（而非扣分）的规则。
  * 加新规则时只改这里 + `failReasonOf`，别在下面写一串 if。
  */
-const FAIL_RULES = new Set(["R01", "R04"]);
+const FAIL_RULES = new Set(["R01", "R04", "R06"]);
 
 /** 一句话理由 —— 报告页直接展示，必须能自己讲清楚，不靠读者去查代码 */
 function failReasonOf(x: Violation): string {
@@ -44,6 +45,8 @@ function failReasonOf(x: Violation): string {
         ? `R04 项目超时（耗时 ${t.duration.toFixed(1)}s / 限 ${t.limit}s，超 ${t.overrun.toFixed(1)}s）`
         : "R04 项目超时";
     }
+    case "R06":
+      return `R06 未完全入位（${x.lineId}，车身离入位还差 ${(x.penetration * 100).toFixed(0)}cm）`;
     default:
       return `${x.ruleId} 违规`;
   }
@@ -62,10 +65,19 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     throw new Error("轨迹至少需要 2 帧");
   }
 
+  const r01 = judgeR01(frames, track.lines as FieldLine[], v, tol);
+
+  // R06（未完全入位）与 R01 去重：出线的车当然也没"完全入位"，两条会同时成立。
+  // 同一动作不重复判罚（科目二这么记），报告里也要能说清主因 ——
+  // 所以 R01 已判出线时不再叠「未完全入位」。
+  // TODO：第二库位到来后（R05）要改成**按库**去重，别让左库出线掩盖右库没进。
+  const r06 = judgeR06(frames, track, v, tol);
+
   const violations: Violation[] = [
-    ...judgeR01(frames, track.lines as FieldLine[], v, tol),
+    ...r01,
+    ...(r01.length > 0 ? [] : r06),
     ...judgeR04(frames, track, v),
-    // R03 / R05 / R06 …R14 待接入
+    // R02 / R03 / R05 / R07…R14 待接入
   ];
 
   // 按发生时刻排序，报告里时间轴才对得上
