@@ -116,7 +116,11 @@ test('直角：L 形与任务表尺寸一致，内角是尖角', () => {
   close(p.ground.points[1][0], R.approachLength, 1e-12, '外角 x');
   close(p.ground.points[4][0], R.approachLength - R.roadWidth, 1e-12, '内角 x');
   close(p.ground.points[4][1], R.roadWidth, 1e-12, '内角 y');
-  close(R.ga1029MinLength - R.approachLength, 0.09, 1e-9, '与国标下限差 0.09m（已列为待确认）');
+  close(R.approachLength, R.ga1029MinLength, 1e-9, '12-10 拍板：直角直段取 GA 1029 下限 6.8');
+  close(T.decisions.find(d => d.topic.includes('转弯前直段')).decision,
+        R.approachLength, 1e-9, '拍板结论已写入真相源');
+  close(T.decisions.find(d => d.topic.includes('车道宽')).decision,
+        H.laneWidth, 1e-9, '坡道车道宽 3.2 暂保留');
 });
 
 test('Canvas 2D 契约：所有坐标有限、条带两侧等长、线宽为正', () => {
