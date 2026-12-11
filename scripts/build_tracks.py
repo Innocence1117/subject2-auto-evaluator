@@ -66,27 +66,103 @@ def normal_toward(a: list[float], b: list[float], target: list[float]) -> list[f
     mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
     if (target[0] - mid[0]) * nx + (target[1] - mid[1]) * ny < 0:
         nx, ny = -nx, -ny
-    return [round(nx, 6), round(ny, 6)]
+    # + 0.0 是为了把 -0.0 归一成 0.0（JSON 里 -0.0 会原样写出去，看着像错）
+    return [round(nx, 6) + 0.0, round(ny, 6) + 0.0]
 
 
-def to_field_line(line: dict, anchor: list[float] | None = None) -> dict:
-    pts = centerline_2d(line)
+def _segments(pts: list[list[float]]) -> list[tuple[list[float], list[float]]]:
+    """中心线折线 → 首尾相接的线段（丢掉零长度段）"""
+    segs = []
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        if math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9:
+            segs.append((a, b))
+    return segs
+
+
+def _deviation(pts: list[list[float]]) -> float:
+    """中间点偏离"首尾连线"的最大距离（m）。>0 说明这条折线有拐点。"""
+    if len(pts) <= 2:
+        return 0.0
     a, b = pts[0], pts[-1]
-    n = INSIDE_NORMAL.get(line["id"])
-    if n is None:
-        if anchor is None:
-            raise SystemExit(f"缺少 insideNormal 约定且无锚点：{line['id']}")
-        n = normal_toward(a, b, anchor)
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy)
+    if length == 0:
+        return float("inf")
+    return max(abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / length for p in pts[1:-1])
 
-    return {
-        "id": line["id"],
-        "kind": line.get("kind", "solid"),
-        "a": a,
-        "b": b,
-        "width": round(float(line["width"]), 4),
-        "insideNormal": n,
-        "judge": line.get("judge", "none"),
-    }
+
+# 拐点段的名字：不写名字就退化成 _0/_1，语义会丢
+SEGMENT_NAMES = {
+    "ra_edge_outer": ["bottom", "right"],
+    "ra_edge_inner": ["bottom", "right"],
+}
+
+
+def to_field_lines(line: dict, anchor: list[float] | None = None) -> list[dict]:
+    """outline 的一条线 → 若干条 FieldLine。
+
+    `FieldLine` 只有 a/b 两个端点，**装不下拐点**。所以：
+      - 直线：1 条，行为与以前一致；
+      - 有拐点 + judge != "none"：按段拆开，每段各自算 insideNormal
+        （表里的单一法向对应不了 L 形，直接忽略并提示）；
+      - 有拐点 + judge == "none"：只作显示，保留首尾两点，但会吼一声。
+
+    2026-12-11 修：以前一律取 pts[0]/pts[-1]，把直角的 L 形边压成对角线，
+    R02 会沿不存在的对角线判压线（王梓钰复核时发现）。
+    """
+    pts = centerline_2d(line)
+    judge = line.get("judge", "none")
+    dev = _deviation(pts)
+    straight = dev <= 1e-6
+
+    if not straight and judge == "none":
+        print(f"    ! {line['id']}：折线偏离首尾连线 {dev:.3f} m，但 judge=none，"
+              f"只保留首尾两点（显示用，判定不读）")
+        straight = True  # 走下面的单条分支
+
+    if straight:
+        a, b = pts[0], pts[-1]
+        n = INSIDE_NORMAL.get(line["id"])
+        if n is None:
+            if anchor is None:
+                raise SystemExit(f"缺少 insideNormal 约定且无锚点：{line['id']}")
+            n = normal_toward(a, b, anchor)
+        return [{
+            "id": line["id"],
+            "kind": line.get("kind", "solid"),
+            "a": a,
+            "b": b,
+            "width": round(float(line["width"]), 4),
+            "insideNormal": n,
+            "judge": judge,
+        }]
+
+    # 有拐点的判定线：逐段拆，法向逐段按锚点算
+    if line["id"] in INSIDE_NORMAL:
+        print(f"    ! {line['id']}：折线有拐点（偏离 {dev:.3f} m），"
+              f"表里的单一法向作废，改为逐段按路面内部重算")
+    if anchor is None:
+        raise SystemExit(f"折线 {line['id']} 需要拆段，但没给锚点")
+
+    names = SEGMENT_NAMES.get(line["id"], [])
+    segs = _segments(pts)
+    if names and len(names) != len(segs):
+        raise SystemExit(f"{line['id']} 配了 {len(names)} 个段名，实际 {len(segs)} 段")
+
+    out = []
+    for k, (a, b) in enumerate(segs):
+        suffix = names[k] if names else str(k)
+        out.append({
+            "id": f"{line['id']}_{suffix}",
+            "kind": line.get("kind", "solid"),
+            "a": a,
+            "b": b,
+            "width": round(float(line["width"]), 4),
+            "insideNormal": normal_toward(a, b, anchor),
+            "judge": judge,
+        })
+    return out
 
 
 def bbox_of(points: list[list[float]]) -> tuple[float, float, float, float]:
@@ -109,7 +185,15 @@ def ground_polygon(ground: dict) -> list[list[float]]:
 def build(project: str, dims: dict, outline: dict) -> dict:
     poly0 = ground_polygon(outline["ground"])
     anchor = [sum(p[0] for p in poly0) / len(poly0), sum(p[1] for p in poly0) / len(poly0)]
-    lines = [to_field_line(l, anchor) for l in outline["lines"]]
+    # 曲线：判定只走 arcs（解析解）；outline 那两条折线是圆弧采样，只作显示。
+    # 必须在转换前就降级 —— 否则会被当成"有拐点的判定线"拆成 360 多段。
+    src_lines = outline["lines"]
+    if project == "s_curve":
+        src_lines = [{**l, "judge": "none"} for l in src_lines]
+
+    lines = []
+    for l in src_lines:
+        lines.extend(to_field_lines(l, anchor))
 
     arcs = []
     for a in outline.get("arcs", []):

@@ -159,3 +159,101 @@ describe("场地数据一致性（单一真相源）", () => {
     });
   }
 });
+
+/**
+ * 直角转弯：L 形的两条判断线必须拆成 4 段。
+ *
+ * 2026-12-11 补。以前 `scripts/build_tracks.py` 的 `to_field_line()` 只取折线首尾点，
+ * 把 L 形压成了对角线——四条边变成两条斜线，R02 会沿"不存在的对角线"判压线，
+ * 弯道里正常行驶也可能被误判。这条测试的作用是：以后任何人再把折线压平，CI 立刻红。
+ */
+describe("right_angle：L 形边必须拆成段", () => {
+  const track = JSON.parse(readFileSync("tracks/right_angle.json", "utf-8")) as Track;
+  const zone = track.regions.find((r) => r.tags.includes("zone"))!;
+  const wheel = track.lines.filter((l) => l.judge === "wheel");
+
+  const segDistance = (p: [number, number], a: [number, number], b: [number, number]) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2));
+    return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+  };
+  const boundaryDistance = (p: [number, number]) => {
+    let best = Infinity;
+    for (let i = 0; i < zone.polygon.length; i++) {
+      const a = zone.polygon[i];
+      const b = zone.polygon[(i + 1) % zone.polygon.length];
+      best = Math.min(best, segDistance(p, a as [number, number], b as [number, number]));
+    }
+    return best;
+  };
+
+  it("四条边，且每条都是水平或垂直的一段（不出现斜线）", () => {
+    expect(wheel).toHaveLength(4);
+    for (const l of wheel) {
+      const horizontal = Math.abs(l.a[1] - l.b[1]) < 1e-9;
+      const vertical = Math.abs(l.a[0] - l.b[0]) < 1e-9;
+      expect(horizontal || vertical, `${l.id} 是斜线 ${JSON.stringify(l.a)}→${JSON.stringify(l.b)}`).toBe(true);
+    }
+  });
+
+  it("两端点与中点在场地边界上（对角线会被这条抓住）", () => {
+    for (const l of wheel) {
+      const mid: [number, number] = [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2];
+      for (const p of [l.a, l.b, mid]) {
+        const d = boundaryDistance(p as [number, number]);
+        expect(d, `${l.id} 的点 ${JSON.stringify(p)} 离场地边界 ${d.toFixed(3)} m`).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  it("每条边长度对得上：外缘两段各 L，内缘两段各 L−W（对角线会短 5.8 m）", () => {
+    const L = track.corner!.approachLength!; // 直段长，6.8
+    // 路宽 W：内缘底边的 y（zone 里内角那两个点的纵坐标）
+    const W = Math.max(...zone.polygon.map((p) => p[1] as number).filter((y) => y < L - 1e-9));
+    const lengths = wheel.map((l) => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1])).sort((a, b) => b - a);
+    expect(lengths[0]).toBeCloseTo(L, 6); // 外缘竖边
+    expect(lengths[1]).toBeCloseTo(L, 6); // 外缘横边
+    expect(lengths[2]).toBeCloseTo(L - W, 6); // 内缘竖边
+    expect(lengths[3]).toBeCloseTo(L - W, 6); // 内缘横边
+    // 压成对角线时总长只有 2×L×√2/… ≈ 14.1，会掉进这里
+    expect(lengths.reduce((a, b) => a + b, 0)).toBeCloseTo(2 * L + 2 * (L - W), 6);
+  });
+
+  it("法向指向场内：中点沿法向走 10cm 仍在场地内", () => {
+    for (const l of wheel) {
+      const mid: [number, number] = [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2];
+      const probe: [number, number] = [
+        mid[0] + l.insideNormal[0] * 0.1,
+        mid[1] + l.insideNormal[1] * 0.1,
+      ];
+      // 射线法判点是否在多边形内
+      let inside = false;
+      for (let i = 0, j = zone.polygon.length - 1; i < zone.polygon.length; j = i++) {
+        const [xi, yi] = zone.polygon[i];
+        const [xj, yj] = zone.polygon[j];
+        if (yi > probe[1] !== yj > probe[1] && probe[0] < ((xj - xi) * (probe[1] - yi)) / (yj - yi) + xi) {
+          inside = !inside;
+        }
+      }
+      expect(inside, `${l.id} 的法向指向场外`).toBe(true);
+    }
+  });
+});
+
+/**
+ * 曲线：圆弧的 a0 → a1 是**带符号**的扫角。
+ * s_curve 的 arc2 是顺时针（a0 > a1），判定实现不能默认按逆时针解释
+ * ——王梓钰 12-11 复核时提醒的坑。
+ */
+describe("s_curve：圆弧扫角带符号", () => {
+  const track = JSON.parse(readFileSync("tracks/s_curve.json", "utf-8")) as Track;
+
+  it("arc1 逆时针 +135°，arc2 顺时针 −135°", () => {
+    expect(track.arcs).toHaveLength(2);
+    const [a1, a2] = track.arcs;
+    expect(a1.a1 - a1.a0).toBeCloseTo((3 / 8) * 2 * Math.PI, 5);
+    expect(a2.a1 - a2.a0).toBeCloseTo((-3 / 8) * 2 * Math.PI, 5);
+  });
+});

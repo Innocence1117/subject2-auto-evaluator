@@ -28,6 +28,13 @@ export const FieldLineSchema = z.object({
   judge: z.enum(["body", "wheel", "none"]),
 });
 
+/**
+ * 圆弧：`a0` → `a1` 是**带符号**的扫角，`a1 − a0` 为正表示逆时针、为负表示顺时针。
+ *
+ * 不要假设 `a1 > a0`：`tracks/s_curve.json` 的 `arc2` 就是顺时针（a0 = 2.356, a1 = 0）。
+ * 判定实现要按 atan2 差值处理并保留符号，否则会把 S 弯的第二个弯判到反方向去。
+ * 这条约定有测试守着：`trackContract.test.ts` 的「圆弧扫角带符号」。
+ */
 export const ArcSchema = z.object({
   id: z.string().min(1),
   center: Vec2,

@@ -61,7 +61,7 @@
   ],
   "lines": [
     {
-      "id": "ra_edge_outer",
+      "id": "ra_edge_outer_bottom",
       "kind": "edge",
       "a": [
         0.0,
@@ -69,7 +69,7 @@
       ],
       "b": [
         6.8,
-        6.8
+        0.0
       ],
       "width": 0.15,
       "insideNormal": [
@@ -79,10 +79,46 @@
       "judge": "wheel"
     },
     {
-      "id": "ra_edge_inner",
+      "id": "ra_edge_outer_right",
+      "kind": "edge",
+      "a": [
+        6.8,
+        0.0
+      ],
+      "b": [
+        6.8,
+        6.8
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        -1.0,
+        0.0
+      ],
+      "judge": "wheel"
+    },
+    {
+      "id": "ra_edge_inner_bottom",
       "kind": "edge",
       "a": [
         0.0,
+        3.6
+      ],
+      "b": [
+        3.2,
+        3.6
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "wheel"
+    },
+    {
+      "id": "ra_edge_inner_right",
+      "kind": "edge",
+      "a": [
+        3.2,
         3.6
       ],
       "b": [
@@ -91,8 +127,8 @@
       ],
       "width": 0.15,
       "insideNormal": [
-        0.0,
-        -1.0
+        1.0,
+        0.0
       ],
       "judge": "wheel"
     }
