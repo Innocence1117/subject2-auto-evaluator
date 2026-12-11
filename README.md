@@ -35,6 +35,7 @@
 pnpm i
 pnpm dev     # 本地预览
 pnpm test    # 跑测试（含资产坐标契约校验）
+pnpm smoke   # 五项目冒烟：每份 track 一条最短轨迹，验「能判定、不崩、结论在预期内」
 ```
 
 ## 文档索引
