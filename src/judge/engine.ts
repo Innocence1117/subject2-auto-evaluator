@@ -14,7 +14,7 @@ import { TOL } from "./geometry.ts";
 import { judgeR01 } from "./rules/r01.ts";
 import { judgeR04 } from "./rules/r04.ts";
 import { judgeR06 } from "./rules/r06.ts";
-import type { FieldLine, JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
+import type { JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
 export const VEHICLE: VehicleSpec = {
@@ -65,7 +65,7 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     throw new Error("轨迹至少需要 2 帧");
   }
 
-  const r01 = judgeR01(frames, track.lines as FieldLine[], v, tol);
+  const r01 = judgeR01(frames, track, v, tol);
 
   // R06（未完全入位）与 R01 去重：出线的车当然也没"完全入位"，两条会同时成立。
   // 同一动作不重复判罚（科目二这么记），报告里也要能说清主因 ——

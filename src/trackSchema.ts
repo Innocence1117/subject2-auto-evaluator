@@ -99,6 +99,12 @@ export const TrackSchema = z.object({
   lines: z.array(FieldLineSchema),
   arcs: z.array(ArcSchema),
   poles: z.array(PoleSchema),
+  /**
+   * 该项目**启用的规则**（键是 ruleId）。规则表 §2 的覆盖矩阵是唯一依据：
+   * 键不在里面就是「这个项目不判这条规则」，不是「还没配」。
+   * 判定层一律按这里判断启停（R01/R04/R06 都读），别只看线的 `judge` 字段 ——
+   * `judge` 只说明线的类型，说明不了项目启不启这条规则。
+   */
   rules: z.record(z.string(), z.record(z.string(), z.unknown())),
   bbox: z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() }),
   /** 仅坡道：2D 坐标是水平投影，坡度必须另存，否则 R09 的沿坡距离算不对 */
