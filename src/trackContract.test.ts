@@ -118,12 +118,29 @@ describe("场地数据一致性（单一真相源）", () => {
       // 与源数据同源，比对只会引入"中心线 vs 外沿"这类口径噪声。
       if (MODEL_PREFIX[track.project]) {
         it("bbox 与 models/场地白模.obj 的实测范围对得上", () => {
+          // **bbox 的口径是「外沿」**（含标线宽），与模型的实测包围盒同源、直接相等。
+          // 2026-12-12 陈林楠把线宽从 3cm 改到 15cm 时把 bbox 一起改成外沿，这条才对得上。
+          // 与之相对：`regions[].polygon`（判定用的区域）仍按**中心线**给，
+          // 两者差半个线宽 —— 下面那条测试专门守这个差。
           const src = objBoxes(MODEL_PREFIX[track.project]);
           const b = track.bbox;
           expect(near(b.x0, src.x0) && near(b.x1, src.x1),
             `x: json=${b.x0}..${b.x1} model=${src.x0}..${src.x1}`).toBe(true);
           expect(near(b.y0, src.y0) && near(b.y1, src.y1),
             `y: json=${b.y0}..${b.y1} model=${src.y0}..${src.y1}`).toBe(true);
+        });
+
+        it("bbox 按外沿、zone 按中心线，两者差半个线宽（口径别混）", () => {
+          const zone = track.regions.find((r) => r.tags.includes("zone"));
+          if (!zone) return;
+          const half = Math.max(...track.lines.map((l) => l.width)) / 2;
+          const zx = zone.polygon.map((p) => p[0]);
+          const zy = zone.polygon.map((p) => p[1]);
+          // bbox 比 zone 每边多出半个线宽；容差仍是 2cm
+          expect(near(Math.min(...zx) - half, track.bbox.x0), "zone.x0 − half ≠ bbox.x0").toBe(true);
+          expect(near(Math.max(...zx) + half, track.bbox.x1), "zone.x1 + half ≠ bbox.x1").toBe(true);
+          expect(near(Math.min(...zy) - half, track.bbox.y0), "zone.y0 − half ≠ bbox.y0").toBe(true);
+          expect(near(Math.max(...zy) + half, track.bbox.y1), "zone.y1 + half ≠ bbox.y1").toBe(true);
         });
       } else {
         it("bbox 是有限值（自动生成，与 outline 同源）", () => {

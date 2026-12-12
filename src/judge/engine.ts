@@ -14,6 +14,8 @@ import { TOL } from "./geometry.ts";
 import { judgeR01 } from "./rules/r01.ts";
 import { judgeR04 } from "./rules/r04.ts";
 import { judgeR06 } from "./rules/r06.ts";
+import { buildPhases, completionTime } from "./state.ts";
+import { judgeR05 } from "./rules/r05.ts";
 import type { JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -32,7 +34,7 @@ export const PASS_LINE = 80;
  * 判"不合格"（而非扣分）的规则。
  * 加新规则时只改这里 + `failReasonOf`，别在下面写一串 if。
  */
-const FAIL_RULES = new Set(["R01", "R04", "R06"]);
+const FAIL_RULES = new Set(["R01", "R04", "R05", "R06"]);
 
 /** 一句话理由 —— 报告页直接展示，必须能自己讲清楚，不靠读者去查代码 */
 function failReasonOf(x: Violation): string {
@@ -45,6 +47,8 @@ function failReasonOf(x: Violation): string {
         ? `R04 项目超时（耗时 ${t.duration.toFixed(1)}s / 限 ${t.limit}s，超 ${t.overrun.toFixed(1)}s）`
         : "R04 项目超时";
     }
+    case "R05":
+      return "R05 不按规定路线、顺序行驶（实际入/出库顺序与规则不符）";
     case "R06":
       return `R06 未完全入位（${x.lineId}，车身离入位还差 ${(x.penetration * 100).toFixed(0)}cm）`;
     default:
@@ -65,6 +69,9 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     throw new Error("轨迹至少需要 2 帧");
   }
 
+  // 相位：R04 的完成时刻要用，后续 R03/R05 也读它
+  const phaseTrack = buildPhases(frames, track, { vehicle: v, tol });
+
   const r01 = judgeR01(frames, track, v, tol);
 
   // R06（未完全入位）与 R01 去重：出线的车当然也没"完全入位"，两条会同时成立。
@@ -76,7 +83,11 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
   const violations: Violation[] = [
     ...r01,
     ...(r01.length > 0 ? [] : r06),
-    ...judgeR04(frames, track, v),
+    // R04 的 t1 以前只能用末帧近似（轨迹录到哪算哪）。现在换成真正的完成时刻：
+    // 拿不到（没完成/单库没出库）时 completionTime 返回 null，r04 自动回退末帧。
+    ...judgeR04(frames, track, v, { completeAt: () => completionTime(phaseTrack, track) }),
+    // R05 靠相位机的事件序列判顺序；sequence 为空（单库降级）时直接返回空
+    ...judgeR05(frames, track, phaseTrack),
     // R02 / R03 / R05 / R07…R14 待接入
   ];
 

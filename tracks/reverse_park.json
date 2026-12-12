@@ -246,5 +246,8 @@
     "y0": -4.575,
     "x1": 5.245,
     "y1": 4.575
-  }
+  },
+  "openQuestions": [
+    "模型已补到左右两库（12-12），但 tracks 目前只有 lib_R：lib_L 未合并、rules.R05.sequence 仍缺省 → R05 静默不判。合并 lib_L 后填 [IN:lib_R, OUT:lib_R, IN:lib_L, OUT:lib_L]，并重造 RP-STD-01（现有轨迹只走右库，两库世界里它不完整）"
+  ]
 }
