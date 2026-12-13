@@ -22,6 +22,11 @@ export interface FieldLine {
   /** 指向合法一侧的单位法向；[0,0] 表示该线不判压线 */
   insideNormal: Vec2;
   judge: "body" | "wheel" | "none";
+  /**
+   * 这条线属于哪个库位（`regions[].id`）。多库场地（倒库左右两库）**必须给**：
+   * 否则车正常停在左库，也会落在右库那条线的"非法侧"被判出线。
+   */
+  libId?: string;
 }
 
 /** 参考车几何（换车型时换这一份） */
@@ -70,6 +75,14 @@ export interface Violation {
   lineId: string;
   /** 时序规则的"拖了多久"（R04）；几何违规不需要这个字段 */
   timing?: TimingEvidence;
+  /**
+   * 这是"扣分"还是"不合格"（规则表 §5 的 `verdict`）：
+   *  `fail` 不合格（R01/R04/R05/R06…）、`deduct` 扣分（R03 等）。
+   * 引擎按它算分：100 − Σpoints，跌破 80 判不合格。
+   */
+  verdict?: "fail" | "deduct";
+  /** 扣分值（正数，例如 5）；不合格规则不填 */
+  points?: number;
   worst: { t: number; pose: Pose };
 }
 

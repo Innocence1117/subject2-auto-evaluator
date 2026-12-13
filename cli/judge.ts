@@ -1,16 +1,18 @@
 /**
  * 判定命令行入口 —— 不需要浏览器、不需要显卡。
  *
- *   node cli/judge.ts tracks/reverse_park.json cases/RP-BODY-01/trajectory.json
- *   node cli/judge.ts <track> <trajectory> --cost          # 附带逐条证据
+ *   node cli/judge.ts <track> <trajectory>              # JSON 报告（短格式）
+ *   node cli/judge.ts <track> <trajectory> --full       # 附带每条违规的完整证据
+ *   node cli/judge.ts <track> <trajectory> --out r.json # 同时写文件
  *
  * 要求 Node ≥ 22.18（原生支持直接运行 .ts）。
- * 输出：一份 JSON 判定报告，可被 CI / 报告页直接消费。
+ * 报告是给"复核的人"看的，所以除了结论，还要能回答：
+ *   哪条规则、在哪一秒、哪个部位、哪条线/哪个库、差多少、扣几分。
  */
-
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { judge, VEHICLE } from "../src/judge/engine.ts";
-import type { Pose } from "../src/judge/types.ts";
+import { buildPhases, completionTime } from "../src/judge/state.ts";
+import type { Pose, TrackLike } from "../src/judge/types.ts";
 
 interface TrajectoryFile {
   caseId: string;
@@ -28,15 +30,19 @@ function readJson(path: string): unknown {
 }
 
 function main(argv: string[]): number {
+  const flags = new Set(argv.filter((a) => a.startsWith("--")));
   const args = argv.filter((a) => !a.startsWith("--"));
-  const showCost = argv.includes("--cost");
+  const full = flags.has("--full") || flags.has("--cost") || flags.has("-f");
+  const outIdx = argv.indexOf("--out");
+  const outPath = outIdx >= 0 ? argv[outIdx + 1] : null;
+
   if (args.length < 2) {
-    console.error("用法：node cli/judge.ts <track.json> <trajectory.json> [--cost]");
+    console.error("用法：node cli/judge.ts <track.json> <trajectory.json> [--full] [--out <报告.json>]");
     return 2;
   }
 
   const [trackPath, trajPath] = args;
-  const track = readJson(trackPath) as { project: string; lines: unknown[] };
+  const track = readJson(trackPath) as TrackLike & { project: string };
   const traj = readJson(trajPath) as TrajectoryFile;
 
   if (track.project !== traj.project) {
@@ -53,14 +59,34 @@ function main(argv: string[]): number {
     v: f.v,
   }));
 
-  const result = judge(track as never, frames);
+  const result = judge(track, frames);
+  const phases = buildPhases(frames, track, { vehicle: VEHICLE });
+  const completion = completionTime(phases, track);
+
+  const byRule: Record<string, number> = {};
+  let deducted = 0;
+  for (const v of result.violations) {
+    byRule[v.ruleId] = (byRule[v.ruleId] ?? 0) + 1;
+    deducted += v.points ?? 0;
+  }
+
+  const short = result.violations.map((v) => ({
+    ruleId: v.ruleId,
+    tStart: v.tStart,
+    tEnd: v.tEnd,
+    lineId: v.lineId,
+    part: v.part,
+    penetration: v.penetration,
+    ...(v.points !== undefined ? { points: v.points } : {}),
+    ...(v.timing ? { timing: v.timing } : {}),
+  }));
 
   const report = {
     meta: {
       caseId: traj.caseId,
       project: track.project,
       vehicle: "C1-新桑塔纳",
-      judgeVersion: "0.1.0",
+      judgeVersion: "0.3.0",
       frames: frames.length,
       dt,
     },
@@ -70,22 +96,31 @@ function main(argv: string[]): number {
       passLine: 80,
       failReason: result.failReason ?? null,
     },
-    violations: showCost
-      ? result.violations
-      : result.violations.map((v) => ({
-          ruleId: v.ruleId,
-          tStart: v.tStart,
-          tEnd: v.tEnd,
-          penetration: v.penetration,
-          part: v.part,
-          lineId: v.lineId,
-          // 时序证据（R04）不能在这层丢掉，否则报告只剩一个 ruleId
-          timing: v.timing ?? null,
-        })),
+    summary: {
+      violationCount: result.violations.length,
+      byRule,
+      deducted,
+      // 完成时刻：两库倒库取最后一次出库；拿不到就是 null（报告里要能看出来）
+      completionTime: completion,
+      phaseCount: phases.transitions.length,
+    },
+    phases: phases.transitions.map((x) => ({
+      from: x.from,
+      to: x.to,
+      t: x.t,
+      ...(x.libId ? { libId: x.libId } : {}),
+      reason: x.reason,
+    })),
+    violations: full ? result.violations : short,
   };
 
-  console.log(JSON.stringify(report, null, 2));
-  return result.verdict === "fail" ? 0 : 0; // 判定结论不是进程错误
+  const text = JSON.stringify(report, null, 2) + "\n";
+  process.stdout.write(text);
+  if (outPath) {
+    writeFileSync(outPath, text, "utf-8");
+    console.error(`报告已写入 ${outPath}`);
+  }
+  return 0; // 判定结论不是进程错误
 }
 
 process.exit(main(process.argv.slice(2)));

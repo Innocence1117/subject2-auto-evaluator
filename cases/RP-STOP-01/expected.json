@@ -1,0 +1,21 @@
+{
+ "caseId": "RP-STOP-01",
+ "project": "reverse_park",
+ "verdict": "pass",
+ "score": 95,
+ "violations": [
+  {
+   "ruleId": "R03",
+   "lineId": "R03.stop",
+   "part": "body",
+   "tStart": 2.9,
+   "tEnd": 5.4
+  }
+ ],
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-13",
+ "basis": "GA 1026—2022 5.2.2 / 6.2.3.1（中途停车超过 2s，扣 5 分）",
+ "tolerance": {
+  "tStart": 0.1
+ }
+}

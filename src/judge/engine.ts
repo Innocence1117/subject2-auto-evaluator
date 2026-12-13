@@ -16,6 +16,7 @@ import { judgeR04 } from "./rules/r04.ts";
 import { judgeR06 } from "./rules/r06.ts";
 import { buildPhases, completionTime } from "./state.ts";
 import { judgeR05 } from "./rules/r05.ts";
+import { judgeR03 } from "./rules/r03.ts";
 import type { JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -47,6 +48,8 @@ function failReasonOf(x: Violation): string {
         ? `R04 项目超时（耗时 ${t.duration.toFixed(1)}s / 限 ${t.limit}s，超 ${t.overrun.toFixed(1)}s）`
         : "R04 项目超时";
     }
+    case "R03":
+      return `R03 中途停车（${x.tStart.toFixed(2)}s 起停 ${(x.tEnd - x.tStart).toFixed(1)}s，扣 ${x.points ?? 5} 分）`;
     case "R05":
       return "R05 不按规定路线、顺序行驶（实际入/出库顺序与规则不符）";
     case "R06":
@@ -72,7 +75,8 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
   // 相位：R04 的完成时刻要用，后续 R03/R05 也读它
   const phaseTrack = buildPhases(frames, track, { vehicle: v, tol });
 
-  const r01 = judgeR01(frames, track, v, tol);
+  // 第 5 个参数是相位机：多库场地里 R01 只判"当前/目标库"的线（见 r01.ts 文件头）
+  const r01 = judgeR01(frames, track, v, tol, phaseTrack);
 
   // R06（未完全入位）与 R01 去重：出线的车当然也没"完全入位"，两条会同时成立。
   // 同一动作不重复判罚（科目二这么记），报告里也要能说清主因 ——
@@ -88,11 +92,17 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     ...judgeR04(frames, track, v, { completeAt: () => completionTime(phaseTrack, track) }),
     // R05 靠相位机的事件序列判顺序；sequence 为空（单库降级）时直接返回空
     ...judgeR05(frames, track, phaseTrack),
+    // R03 是扣分规则（不直接判不合格），分数在下面统一算
+    ...judgeR03(frames, track, phaseTrack),
     // R02 / R03 / R05 / R07…R14 待接入
   ];
 
   // 按发生时刻排序，报告里时间轴才对得上
   violations.sort((a, b) => a.tStart - b.tStart);
+
+  // 计分（规则表 §1/§5）：100 − Σ扣分；跌破 80 判不合格
+  const deducted = violations.reduce((sum, x) => sum + (x.points ?? 0), 0);
+  const score = Math.max(0, 100 - deducted);
 
   const failed = violations.find((x) => FAIL_RULES.has(x.ruleId));
   if (failed) {
@@ -104,5 +114,20 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     };
   }
 
-  return { verdict: "pass", score: 100, violations };
+  if (score < PASS_LINE) {
+    const first = violations.find((x) => (x.points ?? 0) > 0);
+    return {
+      verdict: "fail",
+      score,
+      failReason: `${first ? first.ruleId + " 累计扣分" : "扣分"} ${deducted} 分，剩 ${score} 分（低于及格线 ${PASS_LINE}）`,
+      violations,
+    };
+  }
+
+  return {
+    verdict: "pass",
+    score,
+    failReason: deducted > 0 ? `扣 ${deducted} 分，剩 ${score} 分` : undefined,
+    violations,
+  };
 }
