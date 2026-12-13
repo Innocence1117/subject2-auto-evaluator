@@ -64,8 +64,10 @@ function direction(a: Pose, b: Pose): "forward" | "backward" | "still" {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   if (Math.hypot(dx, dy) < 1e-6) return "still";
-  const dot = dx * Math.cos(a.theta) + dy * Math.sin(a.theta);
-  if (Math.abs(dot) < 1e-9) return "still";
+  // 用**当前帧**的朝向：车头方向在段与段之间可能瞬时变化（原地摆正那一刻），
+  // 拿上一帧的朝向做点积会在换向点附近抖成 0，把"横移"误判成"倒车"。
+  const dot = dx * Math.cos(b.theta) + dy * Math.sin(b.theta);
+  if (Math.abs(dot) < 1e-6) return "still";
   return dot > 0 ? "forward" : "backward";
 }
 
@@ -136,6 +138,12 @@ export function buildPhases(
         if (lib && fullyOutside(f, lib, v)) go("DONE", f.t, f, `车身完全离开 ${lib.id}`, lib.id);
         break;
       case "DONE":
+        // 两库场地：出库之后还要再倒进另一个库（右→左）。这里允许重新开始。
+        // 必须把 lib 清空，否则 REV_IN 里 `lib ?? find(...)` 会一直认着上一个库。
+        if (dir === "backward") {
+          lib = null;
+          go("REV_IN", f.t, f, "出库后再次倒车入库");
+        }
         break;
     }
     phases.push(cur);
@@ -156,7 +164,9 @@ export function completionTime(pt: PhaseTrack, track: TrackLike): number | null 
     const t = pt.transitions.find((x) => x.to === "IN_SPOT")?.t;
     return t === undefined ? null : round2(t + 1.0);
   }
-  return pt.transitions.find((x) => x.to === "DONE")?.t ?? null;
+  // 倒库：取**最后一次出库**。单库时这就是 DONE；两库时是左库那次出库之后的 DONE
+  const done = pt.transitions.filter((x) => x.to === "DONE");
+  return done.length ? done[done.length - 1].t : null;
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100;

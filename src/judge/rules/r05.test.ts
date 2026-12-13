@@ -65,9 +65,10 @@ describe("R05 顺序判定（合成相位）", () => {
     expect(v.tStart).toBe(10); // 证据落在第一个对不上的事件
   });
 
-  it("只完成右库（单库真轨迹）→ 对着四段期望会挂", () => {
+  it("只完成右库 → 不算顺序错（缺的那步归 R06 管，不重复判）", () => {
+    // 规则表原文是"实际序列不是期望序列的子序列才触发"；少做一步属于 R06「未完全入位」
     const onlyRight = ["IN:lib_R", "OUT:lib_R"];
-    expect(judgeR05(framesStub(), trackWith(TWO_LIB), makePt(onlyRight))).toHaveLength(1);
+    expect(judgeR05(framesStub(), trackWith(TWO_LIB), makePt(onlyRight))).toHaveLength(0);
   });
 
   it("子序列语义：中间夹无关事件不影响", () => {
@@ -114,6 +115,6 @@ describe("R05 与真实轨迹的衔接（单库）", () => {
   it("状态机能给出库位事件（为第二库到位后的 R05 备好）", () => {
     const frames = caseFrames("RP-STD-01");
     const pt = buildPhases(frames, RP, { vehicle: VEHICLE });
-    expect(phaseEvents(pt)).toEqual(["IN:lib_R"]);
+    expect(phaseEvents(pt)).toEqual(["IN:lib_R", "OUT:lib_R", "IN:lib_L", "OUT:lib_L"]);
   });
 });

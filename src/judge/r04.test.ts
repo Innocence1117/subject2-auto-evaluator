@@ -69,35 +69,36 @@ describe("R04 项目超时 · 真实用例", () => {
     expect(result.verdict).toBe("fail");
     expect(result.violations.map((v) => v.ruleId)).toEqual(["R04"]);
     expect(result.failReason).toContain("R04");
-    expect(result.failReason).toContain("215.0s");
+    expect(result.failReason).toContain("214.9s"); // 5 Hz 量化后是 214.95
   });
 
   it("RP-TIME-01：起止时刻与超时量都对得上（tStart 是首次进区，不是首帧）", () => {
     const traj = load<TrajectoryFile>("cases/RP-TIME-01/trajectory.json");
     const v = judge(RP, toFrames(traj)).violations[0];
 
-    expect(v.tStart).toBeCloseTo(2.2, 1); // 5 Hz 量化：0.2 s 一格
-    expect(v.tEnd).toBeCloseTo(217.2, 1);
+    expect(v.tStart).toBeCloseTo(0.05, 1); // 两库轨迹从车道起步，首帧即在触发区内
+    expect(v.tEnd).toBeCloseTo(215.0, 1);
     expect(v.lineId).toBe("reverse_park_zone");
     expect(v.part).toBe("body");
     expect(v.penetration).toBe(0); // 时序规则没有几何深度
 
     expect(v.timing).toBeDefined();
-    expect(v.timing!.duration).toBeCloseTo(215.0, 2);
+    // 5 Hz 一格 0.2 s：耗时量到 214.95，跟 215 的差就是采样粒度，容差别卡在边界上
+    expect(Math.abs(v.timing!.duration - 215.0)).toBeLessThanOrEqual(0.1);
     expect(v.timing!.limit).toBe(210);
-    expect(v.timing!.overrun).toBeCloseTo(5.0, 2);
+    expect(Math.abs(v.timing!.overrun - 5.0)).toBeLessThanOrEqual(0.1);
   });
 
   it("RP-TIME-01：采样率确实是 5Hz（这条用例的一半意义在这里）", () => {
     const traj = load<TrajectoryFile>("cases/RP-TIME-01/trajectory.json");
     expect(traj.dt).toBeCloseTo(0.2, 6);
     const frames = toFrames(traj);
-    expect(frames).toHaveLength(1087);
-    // 同样的 217.2 s 在 20 Hz 下要 4345 帧；5 Hz 这份 JSON 小一个量级
+    expect(frames).toHaveLength(1089);
+    // 同样的 217 s 在 20 Hz 下要 4300 帧以上；5 Hz 这份 JSON 小一个量级
     expect(frames.length).toBeLessThan(1200);
   });
 
-  it("RP-STD-01：4 秒的合格轨迹不许被判超时（假阳性守卫）", () => {
+  it("RP-STD-01：30 秒的两库标准轨迹不许被判超时（假阳性守卫）", () => {
     const traj = load<TrajectoryFile>("cases/RP-STD-01/trajectory.json");
     const result = judge(RP, toFrames(traj));
 

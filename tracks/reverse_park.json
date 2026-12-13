@@ -74,6 +74,31 @@
         "library",
         "R"
       ]
+    },
+    {
+      "id": "lib_L",
+      "polygon": [
+        [
+          0.0,
+          1.83
+        ],
+        [
+          5.095,
+          1.83
+        ],
+        [
+          5.095,
+          3.99
+        ],
+        [
+          0.0,
+          3.99
+        ]
+      ],
+      "tags": [
+        "library",
+        "L"
+      ]
     }
   ],
   "lines": [
@@ -93,7 +118,8 @@
         0.0,
         -1.0
       ],
-      "judge": "body"
+      "judge": "body",
+      "libId": "lib_R"
     },
     {
       "id": "lib_right",
@@ -111,7 +137,8 @@
         0.0,
         1.0
       ],
-      "judge": "body"
+      "judge": "body",
+      "libId": "lib_R"
     },
     {
       "id": "lib_back",
@@ -129,7 +156,8 @@
         -1.0,
         0.0
       ],
-      "judge": "body"
+      "judge": "body",
+      "libId": "lib_R"
     },
     {
       "id": "lib_mouth",
@@ -147,7 +175,8 @@
         1.0,
         0.0
       ],
-      "judge": "none"
+      "judge": "none",
+      "libId": "lib_R"
     },
     {
       "id": "lane_near",
@@ -220,6 +249,82 @@
         1.0
       ],
       "judge": "wheel"
+    },
+    {
+      "id": "lib_left_L",
+      "kind": "solid",
+      "a": [
+        0.0,
+        4.065
+      ],
+      "b": [
+        5.17,
+        4.065
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        -1.0
+      ],
+      "judge": "body",
+      "libId": "lib_L"
+    },
+    {
+      "id": "lib_right_L",
+      "kind": "solid",
+      "a": [
+        0.0,
+        1.755
+      ],
+      "b": [
+        5.17,
+        1.755
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        0.0,
+        1.0
+      ],
+      "judge": "body",
+      "libId": "lib_L"
+    },
+    {
+      "id": "lib_back_L",
+      "kind": "solid",
+      "a": [
+        5.17,
+        1.755
+      ],
+      "b": [
+        5.17,
+        4.065
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        -1.0,
+        0.0
+      ],
+      "judge": "body",
+      "libId": "lib_L"
+    },
+    {
+      "id": "lib_mouth_L",
+      "kind": "solid",
+      "a": [
+        0.0,
+        1.755
+      ],
+      "b": [
+        0.0,
+        4.065
+      ],
+      "width": 0.15,
+      "insideNormal": [
+        1.0,
+        0.0
+      ],
+      "judge": "none",
+      "libId": "lib_L"
     }
   ],
   "arcs": [],
@@ -235,7 +340,13 @@
       "enabled": true
     },
     "R05": {
-      "enabled": true
+      "enabled": true,
+      "sequence": [
+        "IN:lib_R",
+        "OUT:lib_R",
+        "IN:lib_L",
+        "OUT:lib_L"
+      ]
     },
     "R06": {
       "enabled": true
@@ -248,6 +359,6 @@
     "y1": 4.575
   },
   "openQuestions": [
-    "模型已补到左右两库（12-12），但 tracks 目前只有 lib_R：lib_L 未合并、rules.R05.sequence 仍缺省 → R05 静默不判。合并 lib_L 后填 [IN:lib_R, OUT:lib_R, IN:lib_L, OUT:lib_L]，并重造 RP-STD-01（现有轨迹只走右库，两库世界里它不完整）"
+    "RP-STD-01 的轨迹还是单库（只走右库），两库世界里不完整；待重造为 右→左 再验收"
   ]
 }

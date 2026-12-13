@@ -66,9 +66,9 @@ describe("R06 未完全入位 · 真实用例", () => {
 
   it("RP-NOTIN-01：证据落在最深的那一帧（不是末帧）", () => {
     const [v] = judgeCase("RP-NOTIN-01").violations;
-    expect(v.lineId).toBe("lib_R");
+    expect(v.lineId).toBe("lib_L"); // 左库只倒到一半，未完全入位的是左库
     expect(v.part).toBe("body");
-    expect(v.tStart).toBeCloseTo(5.0, 1); // 倒到最深（后轴 x=1.0）那一刻
+    expect(v.tStart).toBeCloseTo(22.0, 1); // 左库倒到最深那一帧
     expect(v.penetration).toBeCloseTo(2.473, 2);
   });
 
@@ -94,11 +94,11 @@ describe("R06 未完全入位 · 存在性口径", () => {
     const traj = makeTraj(3.9); // 倒到后轴 3.9 = 完全入位，然后原路退出
     const last = traj[traj.length - 1];
     expect(last.x).toBeCloseTo(-4.5, 6); // 末帧确实在库外
-    expect(judgeR06(traj, RP, VEHICLE)).toHaveLength(0);
+    expect(judgeR06(traj, RP, VEHICLE, 0.02, { libraries: [libPolygon()] })).toHaveLength(0);
   });
 
   it("只倒到一半就出库 → 必须挂（车头没过库口）", () => {
-    expect(judgeR06(makeTraj(1.0), RP, VEHICLE)).toHaveLength(1);
+    expect(judgeR06(makeTraj(1.0), RP, VEHICLE, 0.02, { libraries: [libPolygon()] })).toHaveLength(1);
   });
 
   it("刚好压线不算入位：车侧在库位线内沿上 → 挂", () => {
@@ -110,14 +110,14 @@ describe("R06 未完全入位 · 存在性口径", () => {
       { t: 0, x: 3.9, y, theta: Math.PI },
       { t: 1, x: 3.9, y, theta: Math.PI },
     ];
-    const [v] = judgeR06(frames, RP, VEHICLE);
+    const [v] = judgeR06(frames, RP, VEHICLE, 0.02, { libraries: [libPolygon()] });
     expect(v).toBeDefined();
     expect(v.penetration).toBeCloseTo(0.01, 2);
   });
 
   it("车比库位宽时不可能完全入位 → 挂（换车型的兜底）", () => {
     const wide = { ...VEHICLE, width: 2.2 };
-    expect(judgeR06(makeTraj(3.9), RP, wide)).toHaveLength(1);
+    expect(judgeR06(makeTraj(3.9), RP, wide, 0.02, { libraries: [libPolygon()] })).toHaveLength(1);
   });
 });
 

@@ -1,0 +1,20 @@
+{
+ "caseId": "RP-ORD-01",
+ "project": "reverse_park",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-13",
+ "basis": "GA 1026—2022 5.2.2 / 6.2.3.1 倒车入库（先左库后右库，顺序错）",
+ "verdict": "fail",
+ "score": null,
+ "violations": [
+  {
+   "ruleId": "R05",
+   "lineId": "R05.sequence",
+   "part": "body",
+   "tStart": 5.75
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.2
+ }
+}

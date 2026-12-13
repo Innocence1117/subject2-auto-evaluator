@@ -1,8 +1,10 @@
 /**
  * R05 不按规定路线、顺序行驶（倒车入库）—— 不合格。
  *
- * 判据（规则表 §3.R05）：把相位机的迁移序列摊平成一串**事件**，断言它**包含**
- * 期望序列作为子序列。期望序列放数据里（`track.rules.R05.sequence`），别写死在代码：
+ * 判据（规则表 §3.R05 原文）："若实际序列**不是**上表的子序列 → 触发"。
+ * 也就是说：实际做出来的动作，必须按期望顺序出现；**少做一步不算顺序错**
+ * （那是 R06"未完全入位"或 R01 的活，不能一条轨迹判两遍同一件事）。
+ * 期望序列放数据里（`track.rules.R05.sequence`），别写死在代码：
  * 换考场、加库位都只改 JSON。
  *
  *   IN:lib_R → OUT:lib_R → IN:lib_L → OUT:lib_L
@@ -29,7 +31,8 @@ export function phaseEvents(pt: PhaseTrack): string[] {
   const out: string[] = [];
   for (const x of pt.transitions) {
     if ((x.to === "IN_LIB" || x.to === "IN_SPOT") && x.libId) out.push(`IN:${x.libId}`);
-    if ((x.to === "EXIT" || x.to === "DONE") && x.libId) out.push(`OUT:${x.libId}`);
+    // 只在 EXIT 发 OUT：DONE 总是紧跟 EXIT，两处都发会重复一次
+    if (x.to === "EXIT" && x.libId) out.push(`OUT:${x.libId}`);
   }
   return out;
 }
@@ -54,7 +57,8 @@ export function judgeR05(
   if (expected.length === 0) return []; // 单库降级：顺序无从判
 
   const actual = phaseEvents(pt);
-  if (isSubsequence(expected, actual)) return [];
+  // 实际序列是期望序列的子序列 → 顺序没问题（缺的步骤由 R01/R06 负责）
+  if (isSubsequence(actual, expected)) return [];
 
   // 找到第一个对不上的位置，证据落在那一刻
   let i = 0;

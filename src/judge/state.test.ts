@@ -49,19 +49,24 @@ describe("相位机 · 倒库单库", () => {
     }
   });
 
-  it("RP-STD-01 只入位、不出库 → 停在 IN_LIB，不许编 DONE", () => {
-    const pt = buildPhases(caseFrames("RP-STD-01"), RP, { vehicle: VEHICLE });
+  it("只倒进库、不出库 → 停在 IN_LIB，不许编 DONE", () => {
+    // 车道 → 倒进右库（y=0）后停住：没有出库动作，就不该有完成时刻
+    const frames: Pose[] = [];
+    for (let i = 0; i <= 40; i++) frames.push({ t: i * 0.2, x: -4.5 + 8.4 * (i / 40), y: 0, theta: Math.PI });
+    const pt = buildPhases(frames, RP, { vehicle: VEHICLE });
     expect(pt.transitions.map((x) => x.to)).toEqual(["APPROACH", "REV_IN", "IN_LIB"]);
     expect(completionTime(pt, RP)).toBeNull();
   });
 
-  it("RP-NOTIN-01 倒一半又开出去 → 退回 APPROACH（不卡在 REV_IN）", () => {
+  it("RP-NOTIN-01 左库倒一半又开出去 → 退回 APPROACH（不卡在 REV_IN）", () => {
     const pt = buildPhases(caseFrames("RP-NOTIN-01"), RP, { vehicle: VEHICLE });
     const seq = pt.transitions.map((x) => x.to);
     expect(seq[0]).toBe("APPROACH");
     expect(seq).toContain("REV_IN");
     expect(seq[seq.length - 1]).toBe("APPROACH");
-    expect(seq).not.toContain("IN_LIB");
+    // 右库是完整入位的；左库从未进入（没有 lib_L 的 IN_LIB）
+    expect(pt.transitions.some((x) => x.to === "IN_LIB" && x.libId === "lib_R")).toBe(true);
+    expect(pt.transitions.some((x) => x.to === "IN_LIB" && x.libId === "lib_L")).toBe(false);
   });
 
   it("逐帧相位与轨迹等长，且每帧都有相位", () => {
@@ -81,10 +86,12 @@ describe("相位机 · 倒库单库", () => {
 });
 
 describe("相位机 · 与 R04 的衔接", () => {
-  it("RP-TIME-01 没有出库动作 → 完成时刻为 null → R04 仍按末帧判超时（结论不变）", () => {
+  it("RP-TIME-01 有完整出入库 → 完成时刻取最后一次出库，R04 照常判超时", () => {
     const frames = caseFrames("RP-TIME-01");
     const pt = buildPhases(frames, RP, { vehicle: VEHICLE });
-    expect(completionTime(pt, RP)).toBeNull();
+    const done = pt.transitions.filter((x) => x.to === "DONE");
+    expect(done.length).toBeGreaterThanOrEqual(2); // 两个库各出一次
+    expect(completionTime(pt, RP)).toBeCloseTo(done[done.length - 1].t, 2);
 
     const r = judge(RP, frames);
     expect(r.verdict).toBe("fail");
