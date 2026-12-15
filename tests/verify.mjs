@@ -175,3 +175,40 @@ test('渲染：4 张带尺寸标注的正交图齐全，相机变换自洽', () 
       `${name} 应标 3—4 个关键尺寸，实际 ${anns.length}`);
   }
 });
+
+test('OBJ 导出：三个场地的 bbox 与真相源一致（Y-up：OBJ.x=2D.x、OBJ.z=−2D.y、OBJ.y=高度）', () => {
+  // 导出脚本 scripts/export_obj.py 用 forward=-Z / up=Y，把 Blender 的 Z-up
+  // 转成与 models/场地白模.obj 相同的 Y-up 约定。改了真相源不重跑导出就会红。
+  const objVerts = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+    .split(/\r?\n/)
+    .filter(l => l.startsWith('v '))
+    .map(l => l.trim().split(/\s+/).slice(1).map(Number));
+  const expected = (key) => {
+    const p = O.projects[key];
+    const pts = [];
+    const g = p.ground;
+    pts.push(...(g.type === 'strip' ? [...g.left, ...g.right] : g.points));
+    for (const l of p.lines) pts.push(...l.left, ...l.right);
+    const zs = pts.map(q => q[2] || 0);
+    for (const pole of p.poles) {
+      const r = pole.radius;
+      pts.push([pole.x - r, pole.y - r], [pole.x + r, pole.y + r]);
+      zs.push(pole.z + pole.height);
+    }
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: -Math.max(...ys), z1: -Math.min(...ys), y0: Math.min(...zs), y1: Math.max(...zs) };
+  };
+  for (const key of ['hill_start', 's_curve', 'right_angle']) {
+    const file = `models/${key}.obj`;
+    assert.ok(exists(file), `${file} 缺失（重跑 blender/export_obj.py）`);
+    const vs = objVerts(file);
+    assert.ok(vs.length > 0, `${file} 没有顶点`);
+    const e = expected(key);
+    close(Math.min(...vs.map(v => v[0])), e.x0, 0.02, `${key} OBJ x0`);
+    close(Math.max(...vs.map(v => v[0])), e.x1, 0.02, `${key} OBJ x1`);
+    close(Math.min(...vs.map(v => v[2])), e.z0, 0.02, `${key} OBJ z0 (=-2D y1)`);
+    close(Math.max(...vs.map(v => v[2])), e.z1, 0.02, `${key} OBJ z1 (=-2D y0)`);
+    close(Math.min(...vs.map(v => v[1])), e.y0, 0.02, `${key} OBJ y0 (高度)`);
+    close(Math.max(...vs.map(v => v[1])), e.y1, 0.02, `${key} OBJ y1 (高度)`);
+  }
+});
