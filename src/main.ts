@@ -1,4 +1,6 @@
 // src/main.ts
+import { VEHICLE } from './judge/engine.ts';//引入车辆数据
+
 const W = 800;
 const H = 600;
 
@@ -10,7 +12,7 @@ document.body.style.background = '#111';
 document.body.appendChild(canvas);
 const ctx = canvas.getContext('2d')!;
 
-// ── 1. 载入场地数据 ──────────────────────────────
+//  1. 载入场地数据
 const all = import.meta.glob('../tracks/*.json', { eager: true }) as Record<
   string,
   { default: any }
@@ -18,7 +20,7 @@ const all = import.meta.glob('../tracks/*.json', { eager: true }) as Record<
 const project = new URLSearchParams(location.search).get('project') ?? 'reverse_park';
 const track = all[`../tracks/${project}.json`].default;
 
-// ── 2. 米 → 像素 ────────────────────────────────
+// 2. 米 → 像素
 const { x0, y0, x1, y1 } = track.bbox;
 const cx = (x0 + x1) / 2;
 const cy = (y0 + y1) / 2;
@@ -27,7 +29,7 @@ const s = Math.min(W / (x1 - x0), H / (y1 - y0)) * 0.9; // px per meter
 const px = (x: number) => W / 2 + (x - cx) * s;
 const py = (y: number) => H / 2 - (y - cy) * s;          // 注意减号
 
-// ── 3. 背景 + 1 米网格 ──────────────────────────
+//  3. 背景 + 1 米网格
 ctx.fillStyle = '#1b1b1b';
 ctx.fillRect(0, 0, W, H);
 
@@ -48,7 +50,7 @@ for (let y = Math.ceil(y0); y <= y1; y++) {
   ctx.stroke();
 }
 
-// ── 4. 区域淡色填充 ─────────────────────────────
+// 4. 区域淡色填充
 for (const r of track.regions ?? []) {
   ctx.beginPath();
   r.polygon.forEach(([x, y]: [number, number], i: number) =>
@@ -61,7 +63,7 @@ for (const r of track.regions ?? []) {
   ctx.fill();
 }
 
-// ── 5. 标线：有 arcs 画弧，没有就画直线 ─────────
+//  5. 标线：有 arcs 画弧，没有就画直线 
 if (track.arcs?.length) {
   for (const a of track.arcs) {
     const sweep = a.a1 - a.a0;                 // 负 = 顺时针
@@ -84,10 +86,10 @@ if (track.arcs?.length) {
   }
 }
 
-// ── 6. 车身：以后轴中心为基准 ───────────────────
-const LEN = 4.473;
-const WID = 1.706;
-const REAR = 1.055;
+//  6. 车身：以后轴中心为基准 
+const LEN = VEHICLE.length;
+const WID = VEHICLE.width;
+const REAR = VEHICLE.rearOverhang;
 const sp = track.spawn;
 
 ctx.save();
@@ -100,7 +102,7 @@ ctx.lineWidth = 2;
 ctx.strokeRect(-REAR * s, (-WID / 2) * s, LEN * s, WID * s);
 ctx.restore();
 
-// ── 7. 左上角标注 ───────────────────────────────
+//  7. 左上角标注 
 ctx.fillStyle = '#ccc';
 ctx.font = '14px sans-serif';
 ctx.fillText(`${track.label} · ${project} · 1 格 = 1m`, 12, 22);
