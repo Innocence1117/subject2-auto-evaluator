@@ -7,9 +7,9 @@
 // 所以每个项目只需要一条"能开过去"的轨迹；结论与预期不符就直接非零退出。
 //
 // 两条纪律：
-//  1. 预期表是**钉住的真相**。侧方今天确实是红的（`spot_back` 法向指库内，车在车道里
-//     就被判出线），这里把「红」写进预期并标成已知问题 —— 既不掩盖，也不让冒烟永远红着
-//     没人看。12-16 修好相位开关那天，这行要主动改，改的时候你会在 diff 里看到。
+//  1. 预期表是**钉住的真相**。侧方那条「已知问题」在 12-16 修掉
+//     （spot_back 开口边改 none + R01 相位掩码）后，这一行从「fail / R01」改成「pass」——
+//     改的时候你会在 diff 里看到；哪天再有别的项目变红，冒烟就会非零退出。
 //  2. 轨迹全部由 spawn 推导、参数写死，可复现（不变量 I1）。
 //
 // 注：本文件是 .mjs（纯 JS），不要写 TS 类型语法 —— node 的类型擦除只作用于 .ts。
@@ -77,11 +77,10 @@ const EXPECT = [
     project: "parallel_park",
     source: "合成：从 spawn 沿 +x 直行 1.0 m（车在车道里的最小动作）",
     frames: (t) => straight(t, 1.25, 0.8),
-    verdict: "fail",
-    ruleIds: ["R01"],
-    known:
-      "spot_back（库位临车道那条线）判 body、insideNormal 指向库内 → 车在车道里离它越远侵入越深。" +
-      "要等 R01 的相位开关（入库/出库阶段分别关掉某条线），属 R05/state 的活",
+    verdict: "pass",
+    ruleIds: [],
+    // 12-16 收掉的老已知问题：spot_back 是开口边（judge 改 none）+ R01 相位掩码
+    // （APPROACH 全部不判）。两条都在 tracks/parallel_park.json 里，见 phases.md §3。
   },
   {
     project: "hill_start",

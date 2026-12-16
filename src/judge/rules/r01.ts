@@ -15,6 +15,13 @@
  * 现在的做法：按相位机给出的**当前/目标库**（`activeLib`）过滤线；
  * 在车道里（APPROACH / DONE）不判任何 body 线。
  *
+ * **相位掩码（2026-12-16 接）**：`track.rules.R01.masks` 是 `相位 → 参与判定的 body 线 id`。
+ *   - 键存在且是数组 → 那个相位只判列出来的线（`[]` = 全不判）
+ *   - 相位不在 masks 里 → 该相位**不设掩码**（照旧全判）——没实测过的相位不预先掩蔽
+ *   - 没有 masks → 与之前完全一样
+ * 侧方 `docs/phases.md` §3 的表：APPROACH 全不判（车在车道里）、REV_IN/IN_SPOT 判三条、
+ * DONE 不判；`EXIT` 仍是"待实测"，故意没写进 masks（保持全判）。
+ *
  * 关键点（规则表 §3.R01 的"边界与坑"）：
  *  - 出线是「任一时刻越线即挂」，不是「结束时越线」，所以必须扫掠而不是取末帧；
  *  - 库位开口一侧没有线，开口边不能进 bodyLines，否则车头出库必被误判。
@@ -72,8 +79,11 @@ export function judgeR01(
   tol = TOL,
   pt?: PhaseTrack,
 ): Violation[] {
-  const cfg = (track.rules?.R01 ?? undefined) as { enabled?: boolean } | undefined;
+  const cfg = (track.rules?.R01 ?? undefined) as
+    | { enabled?: boolean; masks?: Partial<Record<string, string[]>> }
+    | undefined;
   if (!cfg || cfg.enabled === false) return []; // 该项目不启用 R01（覆盖矩阵说了算）
+  const masks = cfg.masks;
 
   const lines = track.lines as FieldLine[];
   const bodyLines = lines.filter((l) => l.judge === "body" && (l.insideNormal[0] !== 0 || l.insideNormal[1] !== 0));
@@ -88,9 +98,16 @@ export function judgeR01(
   for (const line of bodyLines) {
     // 该线是否在这一帧生效
     const lineActive = (i: number): boolean => {
-      if (!active) return true; // 无作用域数据：保持旧行为
-      if (active[i] === null) return false; // 车在车道 / 已出库
-      return !line.libId || line.libId === active[i];
+      if (active) {
+        if (active[i] === null) return false; // 车在车道 / 已出库
+        if (line.libId && line.libId !== active[i]) return false;
+      }
+      if (masks && pt) {
+        const list = masks[pt.phases[i]];
+        // list === undefined → 这个相位没有掩码（待实测），照旧判
+        if (list !== undefined && !list.includes(line.id)) return false;
+      }
+      return true;
     };
 
     let tStart: number | null = null;

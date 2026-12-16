@@ -26,6 +26,8 @@ export const FieldLineSchema = z.object({
   width: z.number().positive(),
   insideNormal: NormalVec2,
   judge: z.enum(["body", "wheel", "none"]),
+  /** 这条线属于哪个库位（多库场地用；倒库的 libId 就是 regions 的 id） */
+  libId: z.string().optional(),
 });
 
 /**

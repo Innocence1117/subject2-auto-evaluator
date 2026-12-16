@@ -49,6 +49,30 @@
       "tags": [
         "zone"
       ]
+    },
+    {
+      "id": "lib_P",
+      "polygon": [
+        [
+          0.075,
+          6.075
+        ],
+        [
+          7.635,
+          6.075
+        ],
+        [
+          7.635,
+          8.51
+        ],
+        [
+          0.075,
+          8.51
+        ]
+      ],
+      "tags": [
+        "library"
+      ]
     }
   ],
   "lines": [
@@ -86,7 +110,7 @@
         0.0,
         -1.0
       ],
-      "judge": "body"
+      "judge": "none"
     },
     {
       "id": "spot_left",
@@ -183,7 +207,21 @@
   "poles": [],
   "rules": {
     "R01": {
-      "enabled": true
+      "enabled": true,
+      "masks": {
+        "APPROACH": [],
+        "REV_IN": [
+          "spot_front",
+          "spot_left",
+          "spot_right"
+        ],
+        "IN_SPOT": [
+          "spot_front",
+          "spot_left",
+          "spot_right"
+        ],
+        "DONE": []
+      }
     },
     "R03": {
       "enabled": true

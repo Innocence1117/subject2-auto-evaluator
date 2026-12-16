@@ -45,8 +45,11 @@ export function judgeR06(
   tol = 0.02,
   opts: R06Options & { libraries?: Region[] } = {},
 ): Violation[] {
-  const cfg = (track.rules?.R06 ?? {}) as R06Config;
-  if (cfg.enabled === false) return [];
+  // 覆盖矩阵说了算：`rules` 里没有 R06 就是这个项目**不判**这条规则（例如侧方停车）。
+  // 以前 `?? {}` 让"没配"等价于"开"，`lib_P` 一加进来，侧方立刻被误判 R06——
+  // 和 R01 踩的是同一个坑，所以这里跟 R01 一样改成"必须显式配置"。
+  const cfg = track.rules?.R06 as R06Config | undefined;
+  if (!cfg || cfg.enabled === false) return [];
 
   const libs = opts.libraries ?? pickLibraries(track.regions);
   if (libs.length === 0) return []; // 没有库位数据就不判，别猜
