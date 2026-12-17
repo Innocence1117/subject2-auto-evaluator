@@ -167,3 +167,131 @@ export function pointSegmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
+
+// ─────────────────────── 轮胎几何（R02 / R18 共用）───────────────────────
+
+/** 轮胎矩形：0.600 × 0.190（规则表 §1）；单位 m */
+export const WHEEL_LENGTH = 0.6;
+export const WHEEL_WIDTH = 0.19;
+
+export interface WheelRect {
+  /** 报告里的 part 字段：左前轮 / 右前轮 / 左后轮 / 右后轮 */
+  id: string;
+  center: Vec2;
+  /** 4 个角点（逆时针） */
+  corners: Vec2[];
+}
+
+/**
+ * 四个轮胎矩形。轮心位置：后轴 `(0, ±trackWidth/2)`、前轴 `(wheelbase, ±trackWidth/2)`。
+ * 左 = 车头方向的左侧（y+，θ=0 时）。
+ *
+ * ⚠️ 第一版：轮矩形**按车身朝向**（没转前轮转角）。
+ * Pose 没有转向角字段——"阿克曼角"要从曲率 `Δθ/Δs` 反推，留到有真实轨迹再调；
+ * 这不影响"轮心位置"（内轮差来自后轴位置，不是转向角），只是前轮矩形少转一个角。
+ */
+export function wheelRects(pose: Pose, v: VehicleSpec): WheelRect[] {
+  const half = v.trackWidth / 2;
+  const hl = WHEEL_LENGTH / 2;
+  const hw = WHEEL_WIDTH / 2;
+  const defs = [
+    { id: "左后轮", cx: 0, cy: half },
+    { id: "右后轮", cx: 0, cy: -half },
+    { id: "左前轮", cx: v.wheelbase, cy: half },
+    { id: "右前轮", cx: v.wheelbase, cy: -half },
+  ];
+  const c = Math.cos(pose.theta);
+  const s = Math.sin(pose.theta);
+  const tf = (x: number, y: number): Vec2 => [pose.x + x * c - y * s, pose.y + x * s + y * c];
+  return defs.map(({ id, cx, cy }) => ({
+    id,
+    center: tf(cx, cy),
+    corners: [
+      tf(cx - hl, cy - hw),
+      tf(cx + hl, cy - hw),
+      tf(cx + hl, cy + hw),
+      tf(cx - hl, cy + hw),
+    ],
+  }));
+}
+
+// ─────────────────────────── 圆弧带（R02 的曲线） ───────────────────────────
+
+export interface ArcLike {
+  id: string;
+  center: Vec2;
+  radius: number;
+  a0: number;
+  a1: number;
+  width: number;
+  side?: string;
+}
+
+const TWO_PI = Math.PI * 2;
+
+/** 有向角差归到 [0, 2π) */
+function wrap01(a: number): number {
+  let t = a % TWO_PI;
+  if (t < 0) t += TWO_PI;
+  return t;
+}
+
+/**
+ * 点角 φ 是否在弧的扫角区间内。**带符号**：a1 − a0 > 0 逆时针、< 0 顺时针。
+ * 不能 abs()、不能假设 a1 > a0（s_curve 的 arc2 就是顺时针）。
+ */
+export function angleInArc(phi: number, a0: number, a1: number): boolean {
+  const sweep = a1 - a0;
+  if (sweep >= 0) return wrap01(phi - a0) <= sweep + 1e-12;
+  return wrap01(a0 - phi) <= -sweep + 1e-12;
+}
+
+/**
+ * 点到弧带（内半径 radius−width/2 … 外半径 radius+width/2）的**越界深度**：
+ * 0 = 在路带内（或不在扫角区内）；>0 = 越出内沿或外沿，单位为 m。
+ * 弧带就是"路"——车在带内合法，出带即压线。
+ */
+export function arcPenetration(p: Vec2, arc: ArcLike): number {
+  const cx = arc.center[0];
+  const cy = arc.center[1];
+  const dx = p[0] - cx;
+  const dy = p[1] - cy;
+  const r = Math.hypot(dx, dy);
+  const phi = Math.atan2(dy, dx);
+  if (!angleInArc(phi, arc.a0, arc.a1)) return 0;
+  const outer = arc.radius + arc.width / 2;
+  const inner = arc.radius - arc.width / 2;
+  if (r > outer) return r - outer;
+  if (r < inner) return inner - r;
+  return 0;
+}
+
+/**
+ * **线段**有向距离（R02 / R18 / R19 用；R01 的库位线是半平面式的，继续用 minSignedDistance）。
+ *
+ * 为什么不能拿无限直线：直角转弯的 `ra_edge_inner_right` 是 x=3.2 上从 y=3.6 到 6.8 的**一段**。
+ * 车在底部直道（y<3.6）时，无限直线模型照样按 x 判，会把正常行驶判成压线（实测 0.425m）。
+ * 所以投影落在段外 → 本段不判（相邻段负责）。返回：>0 合法侧；≤ −tol 越外沿；否则负得越多越深。
+ */
+export function segmentSignedDistance(p: Vec2, line: FieldLine): number {
+  const [ax, ay] = line.a;
+  const [bx, by] = line.b;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Infinity;
+  const t = ((p[0] - ax) * dx + (p[1] - ay) * dy) / len2;
+  if (t < 0 || t > 1) return Infinity; // 投影在段外 → 这一段的边不在这里
+  const [nx, ny] = line.insideNormal;
+  return (p[0] - ax) * nx + (p[1] - ay) * ny + line.width / 2;
+}
+
+/** 一组点（轮胎矩形 / 车身四角）到线段的最小有向距离 */
+export function minSegmentDistance(points: Vec2[], line: FieldLine): number {
+  let min = Infinity;
+  for (const p of points) {
+    const d = segmentSignedDistance(p, line);
+    if (d < min) min = d;
+  }
+  return min;
+}

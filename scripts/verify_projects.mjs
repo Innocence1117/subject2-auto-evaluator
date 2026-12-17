@@ -91,17 +91,17 @@ const EXPECT = [
   },
   {
     project: "s_curve",
-    source: "合成：从 spawn 沿 +x 直行 8 m（不走 S，只验不崩）",
+    source: "合成：从 spawn 沿 +x 直行 8 m（不沿弯道走 —— 2026-12-17 R02 上线后会判压线）",
     frames: (t) => straight(t, 5, 1.6),
-    verdict: "pass",
-    ruleIds: [],
+    verdict: "fail",
+    ruleIds: ["R02", "R02", "R02", "R02"], // 4 个轮都压出 arc1 外沿
   },
   {
     project: "right_angle",
-    source: "合成：从 spawn 沿 +x 直行 8 m（走完直角前直段）",
+    source: "合成：从 spawn 沿 +x 直行 8 m（不拐弯 —— 2026-12-17 R02 上线后会判压线）",
     frames: (t) => straight(t, 5, 1.6),
-    verdict: "pass",
-    ruleIds: [],
+    verdict: "fail",
+    ruleIds: ["R02", "R02", "R02", "R02", "R02", "R02"], // 出弯的 6 处轮-线组合
   },
 ];
 

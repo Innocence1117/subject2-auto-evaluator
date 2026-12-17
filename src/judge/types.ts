@@ -71,7 +71,7 @@ export interface Violation {
   penetration: number;
   /** 哪个部位：body / 左前轮 / 右后轮 … */
   part: string;
-  /** 触发对象 id：线 id；时序规则的触发区（区域 id）；R08 的桩杆 id */
+  /** 触发对象 id：线 id；时序规则的触发区（区域 id）；（原 R08 的桩杆 id，R08 已于 2026-12-17 停用） */
   lineId: string;
   /** 时序规则的"拖了多久"（R04）；几何违规不需要这个字段 */
   timing?: TimingEvidence;
@@ -86,9 +86,21 @@ export interface Violation {
   worst: { t: number; pose: Pose };
 }
 
+export interface ArcSpec {
+  id: string;
+  center: Vec2;
+  radius: number;
+  a0: number;
+  a1: number;
+  width: number;
+  side?: string;
+}
+
 export interface TrackLike {
   project: string;
   lines: FieldLine[];
+  /** 曲线行驶的圆弧（R02 用；lines 是弦，判不了） */
+  arcs?: ArcSpec[];
   /** 判定用的区域多边形（R04 的触发区在 tags 里含 "zone"） */
   regions?: Region[];
   rules?: Record<string, unknown>;

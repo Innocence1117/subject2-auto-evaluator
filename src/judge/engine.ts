@@ -17,6 +17,9 @@ import { judgeR06 } from "./rules/r06.ts";
 import { buildPhases, completionTime } from "./state.ts";
 import { judgeR05 } from "./rules/r05.ts";
 import { judgeR03 } from "./rules/r03.ts";
+import { judgeR02 } from "./rules/r02.ts";
+import { judgeR18 } from "./rules/r18.ts";
+import { judgeR19 } from "./rules/r19.ts";
 import type { JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -35,7 +38,7 @@ export const PASS_LINE = 80;
  * 判"不合格"（而非扣分）的规则。
  * 加新规则时只改这里 + `failReasonOf`，别在下面写一串 if。
  */
-const FAIL_RULES = new Set(["R01", "R04", "R05", "R06"]);
+const FAIL_RULES = new Set(["R01", "R02", "R04", "R05", "R06"]);
 
 /** 一句话理由 —— 报告页直接展示，必须能自己讲清楚，不靠读者去查代码 */
 function failReasonOf(x: Violation): string {
@@ -48,6 +51,12 @@ function failReasonOf(x: Violation): string {
         ? `R04 项目超时（耗时 ${t.duration.toFixed(1)}s / 限 ${t.limit}s，超 ${t.overrun.toFixed(1)}s）`
         : "R04 项目超时";
     }
+    case "R02":
+      return `R02 车轮轧道路边缘线（${x.part}，${x.lineId}，侵入 ${(x.penetration * 100).toFixed(1)}cm）`;
+    case "R18":
+      return `R18 车轮触轧道路边缘线或库位边线（${x.part}，${x.lineId}，扣 ${x.points ?? 10} 分）`;
+    case "R19":
+      return `R19 车身触碰库位边线（${x.lineId}，扣 ${x.points ?? 10} 分）`;
     case "R03":
       return `R03 中途停车（${x.tStart.toFixed(2)}s 起停 ${(x.tEnd - x.tStart).toFixed(1)}s，扣 ${x.points ?? 5} 分）`;
     case "R05":
@@ -83,10 +92,19 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
   // 所以 R01 已判出线时不再叠「未完全入位」。
   // TODO：第二库位到来后（R05）要改成**按库**去重，别让左库出线掩盖右库没进。
   const r06 = judgeR06(frames, track, v, tol);
+  // R02 车轮轧道路边缘线（曲线用 arcs 解析解、直角用 4 段 wheel 线）
+  const r02 = judgeR02(frames, track, v, tol);
+  // R18/R19 是侧方的扣分项（GA 1026—2022 §6.2.3.4 c) d)）
+  const r18 = judgeR18(frames, track, v, tol);
+  const r19 = judgeR19(frames, track, v, tol);
 
   const violations: Violation[] = [
     ...r01,
     ...(r01.length > 0 ? [] : r06),
+    ...r02,
+    ...r18,
+    // R19 与 R01 去重：出线的车当然也"触碰"了线带，同一动作不重复判
+    ...(r01.length > 0 ? [] : r19),
     // R04 的 t1 以前只能用末帧近似（轨迹录到哪算哪）。现在换成真正的完成时刻：
     // 拿不到（没完成/单库没出库）时 completionTime 返回 null，r04 自动回退末帧。
     ...judgeR04(frames, track, v, { completeAt: () => completionTime(phaseTrack, track) }),
