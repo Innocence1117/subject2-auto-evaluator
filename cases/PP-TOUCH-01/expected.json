@@ -1,0 +1,23 @@
+{
+ "caseId": "PP-TOUCH-01",
+ "project": "parallel_park",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-18",
+ "basis": "GA 1026—2022 6.2.3.4 d) 行驶中车身触碰库位边线，每次扣10分",
+ "verdict": "pass",
+ "score": 90,
+ "violations": [
+  {
+   "ruleId": "R19",
+   "lineId": "spot_front",
+   "part": "body",
+   "tStart": 9.46,
+   "penetration": 0.094,
+   "points": 10
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1,
+  "penetration": 0.01
+ }
+}

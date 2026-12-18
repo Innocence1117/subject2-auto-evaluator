@@ -1,0 +1,21 @@
+{
+ "caseId": "PP-STOP-01",
+ "project": "parallel_park",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-18",
+ "basis": "GA 1026—2022 6.2.3.4 f) 中途停车时间超过2s，每次扣5分",
+ "verdict": "pass",
+ "score": 95,
+ "violations": [
+  {
+   "ruleId": "R03",
+   "lineId": "R03.stop",
+   "part": "body",
+   "tStart": 7.5,
+   "points": 5
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1
+ }
+}

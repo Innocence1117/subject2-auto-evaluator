@@ -1,0 +1,22 @@
+{
+ "caseId": "PP-BODY-01",
+ "project": "parallel_park",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-18",
+ "basis": "GA 1026—2022 6.2.3.4 a) 车辆入库停止后，车身出线，不合格",
+ "verdict": "fail",
+ "score": null,
+ "violations": [
+  {
+   "ruleId": "R01",
+   "lineId": "spot_right",
+   "part": "body",
+   "tStart": 9.53,
+   "penetration": 0.2204
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1,
+  "penetration": 0.02
+ }
+}

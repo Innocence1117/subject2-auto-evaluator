@@ -1,0 +1,21 @@
+{
+ "caseId": "PP-SIG-01",
+ "project": "parallel_park",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-18",
+ "basis": "GA 1026—2022 6.2.3.4 e) 出库时不使用或错误使用转向灯，扣10分",
+ "verdict": "pass",
+ "score": 90,
+ "violations": [
+  {
+   "ruleId": "R07",
+   "lineId": "R07.not_on",
+   "part": "转向灯",
+   "tStart": 11.65,
+   "points": 10
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1
+ }
+}

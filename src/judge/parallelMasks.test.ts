@@ -69,13 +69,21 @@ describe("侧方 · R01 相位掩码", () => {
   });
 
   it("把 masks 去掉，同一段车道轨迹就会报 R01@spot_right（证明掩码真的在起作用）", () => {
+    // ⚠️ 2026-12-18：R01 改用线段距离后，"车在车道里（y>8.51）" 已不在 spot_right 的线段投影里，
+    // 不再越线（那原本是无限直线的假阳性）。这里改用一个确实把车身探进线带的 APPROACH 位姿：
+    // (4.4, 9.0) 的车身角落在 spot_right 段（y 6..8.51）的投影内 → 没有掩码会报。
     const noMask: TrackLike = {
       ...PP,
       rules: { ...PP.rules, R01: { enabled: true } }, // 不带 masks
     };
-    const frames = pathFrames([{ to: [6.0, 10.2], n: 20 }]);
+    const frames = [
+      { t: 0, x: 4.4, y: 9.0, theta: 0 },
+      { t: 0.05, x: 4.4, y: 9.0, theta: 0 },
+    ];
     const r = judge(noMask, frames);
     expect(r.violations.some((v) => v.ruleId === "R01" && v.lineId === "spot_right")).toBe(true);
+    // 有 masks（APPROACH: []）→ 不判
+    expect(judge(PP, frames).violations.filter((v) => v.ruleId === "R01")).toHaveLength(0);
   });
 
   it("IN_SPOT 仍然要判：进去之后再倒过头（后角越过 spot_left）→ 报 R01", () => {

@@ -18,7 +18,7 @@ interface TrajectoryFile {
   caseId: string;
   project: string;
   dt?: number;
-  frames: Array<{ t?: number; x: number; y: number; theta: number; v?: number }>;
+  frames: Array<{ t?: number; x: number; y: number; theta: number; v?: number; delta?: number; signal?: "left" | "right" | "none" }>;
 }
 
 function readJson(path: string): unknown {
@@ -57,6 +57,8 @@ function main(argv: string[]): number {
     y: f.y,
     theta: f.theta,
     v: f.v,
+    ...(f.delta !== undefined ? { delta: f.delta } : {}),
+    ...(f.signal !== undefined ? { signal: f.signal } : {}),
   }));
 
   const result = judge(track, frames);

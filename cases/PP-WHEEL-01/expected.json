@@ -1,0 +1,23 @@
+{
+ "caseId": "PP-WHEEL-01",
+ "project": "parallel_park",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-18",
+ "basis": "GA 1026—2022 6.2.3.4 c) 行驶中车轮触轧道路边缘线或库位边线，每次扣10分",
+ "verdict": "pass",
+ "score": 90,
+ "violations": [
+  {
+   "ruleId": "R18",
+   "lineId": "lane_outer",
+   "part": "左前轮",
+   "tStart": 6.25,
+   "penetration": 0.05,
+   "points": 10
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1,
+  "penetration": 0.01
+ }
+}

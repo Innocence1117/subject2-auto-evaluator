@@ -22,12 +22,16 @@
  * 侧方 `docs/phases.md` §3 的表：APPROACH 全不判（车在车道里）、REV_IN/IN_SPOT 判三条、
  * DONE 不判；`EXIT` 仍是"待实测"，故意没写进 masks（保持全判）。
  *
+ * **线段距离（2026-12-18）**：库位线是**一段**（例如侧方 spot_right 只在 y 6..8.51 内），
+ * 用无限直线会把"车在车道里、x 已经越过 7.71"的倒车起步判成出线 4.15m。
+ * 和 R02/R18 一样改用 `minSegmentDistance`（投影落段外 → 该段不判）。
+ *
  * 关键点（规则表 §3.R01 的"边界与坑"）：
  *  - 出线是「任一时刻越线即挂」，不是「结束时越线」，所以必须扫掠而不是取末帧；
  *  - 库位开口一侧没有线，开口边不能进 bodyLines，否则车头出库必被误判。
  */
 
-import { bodyCentroid, bodyCorners, lerpPose, minSignedDistance, SUBSTEPS, TOL } from "../geometry.ts";
+import { bodyCentroid, bodyCorners, lerpPose, minSegmentDistance, SUBSTEPS, TOL } from "../geometry.ts";
 import type { PhaseTrack } from "../state.ts";
 import type { FieldLine, Pose, Region, TrackLike, VehicleSpec, Violation } from "../types.ts";
 
@@ -122,7 +126,7 @@ export function judgeR01(
       for (let s = 0; s <= SUBSTEPS; s++) {
         const pose = s === 0 ? a : lerpPose(a, b, s / SUBSTEPS);
         if (!lineActive(i)) continue;
-        const d = minSignedDistance(bodyCorners(pose, v), line);
+        const d = minSegmentDistance(bodyCorners(pose, v), line);
         if (d <= -tol) {
           if (tStart === null) tStart = pose.t;
           tEnd = pose.t;

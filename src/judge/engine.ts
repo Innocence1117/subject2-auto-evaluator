@@ -20,6 +20,7 @@ import { judgeR03 } from "./rules/r03.ts";
 import { judgeR02 } from "./rules/r02.ts";
 import { judgeR18 } from "./rules/r18.ts";
 import { judgeR19 } from "./rules/r19.ts";
+import { judgeR07 } from "./rules/r07.ts";
 import type { JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -57,6 +58,8 @@ function failReasonOf(x: Violation): string {
       return `R18 车轮触轧道路边缘线或库位边线（${x.part}，${x.lineId}，扣 ${x.points ?? 10} 分）`;
     case "R19":
       return `R19 车身触碰库位边线（${x.lineId}，扣 ${x.points ?? 10} 分）`;
+    case "R07":
+      return `R07 出库转向灯（${x.lineId === "R07.wrong_side" ? "用错侧" : "未开左灯"}，扣 ${x.points ?? 10} 分）`;
     case "R03":
       return `R03 中途停车（${x.tStart.toFixed(2)}s 起停 ${(x.tEnd - x.tStart).toFixed(1)}s，扣 ${x.points ?? 5} 分）`;
     case "R05":
@@ -112,6 +115,8 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     ...judgeR05(frames, track, phaseTrack),
     // R03 是扣分规则（不直接判不合格），分数在下面统一算
     ...judgeR03(frames, track, phaseTrack),
+    // R07 侧方出库转向灯（扣 10 分；需要帧里的 delta / signal）
+    ...judgeR07(frames, track, phaseTrack),
     // R02 / R03 / R05 / R07…R14 待接入
   ];
 

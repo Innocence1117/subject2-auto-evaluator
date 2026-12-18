@@ -10,6 +10,10 @@ export interface Pose {
   theta: number;
   /** 带符号速度，m/s；倒车为负 */
   v?: number;
+  /** 方向盘转角（度）：正 = 向左，负 = 向右。可选；缺省视为 0（R07 用） */
+  delta?: number;
+  /** 该采样点的转向灯状态。可选；缺省按 "none"（R07 用） */
+  signal?: "left" | "right" | "none";
 }
 
 /** 场地线（与 tracks/*.json 的 FieldLine 同构） */
