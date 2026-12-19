@@ -21,14 +21,20 @@ const project = new URLSearchParams(location.search).get('project') ?? 'reverse_
 const track = all[`../tracks/${project}.json`].default;
 
 // 2. 米 → 像素
-const { x0, y0, x1, y1 } = track.bbox;
+const sp = track.spawn;              
+const PAD = 5;                       // 出发点周围多留 5 米，保证车身可见
+
+const x0 = Math.min(track.bbox.x0, sp.x - PAD);
+const x1 = Math.max(track.bbox.x1, sp.x + PAD);
+const y0 = Math.min(track.bbox.y0, sp.y - PAD);
+const y1 = Math.max(track.bbox.y1, sp.y + PAD);
+
 const cx = (x0 + x1) / 2;
 const cy = (y0 + y1) / 2;
 const s = Math.min(W / (x1 - x0), H / (y1 - y0)) * 0.9; // px per meter
 
 const px = (x: number) => W / 2 + (x - cx) * s;
 const py = (y: number) => H / 2 - (y - cy) * s;          // 注意减号
-
 //  3. 背景 + 1 米网格
 ctx.fillStyle = '#1b1b1b';
 ctx.fillRect(0, 0, W, H);
@@ -85,12 +91,17 @@ if (track.arcs?.length) {
     ctx.stroke();
   }
 }
+ for (const p of track.poles ?? []) {
+    ctx.beginPath();
+    ctx.arc(px(p.p[0]), py(p.p[1]), Math.max(2, p.radius * s), 0, Math.PI * 2);
+    ctx.fillStyle = '#8a8a8a';
+    ctx.fill();
+}
 
 //  6. 车身：以后轴中心为基准 
 const LEN = VEHICLE.length;
 const WID = VEHICLE.width;
 const REAR = VEHICLE.rearOverhang;
-const sp = track.spawn;
 
 ctx.save();
 ctx.translate(px(sp.x), py(sp.y));
