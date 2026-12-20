@@ -34,6 +34,51 @@
         "lengthX": 40.0,
         "widthZ": 40.0
       }
+    },
+    "models/hill_start.obj": {
+      "owner": "陈林楠",
+      "up": "Y",
+      "origin": {
+        "note": "地面 object(hill_start_Ground) 严格等于 tracks/hill_start.json bbox；与考场坐标一致，无变换",
+        "translateToRearAxle": [0, 0, 0]
+      },
+      "expect": {
+        "lengthX": 27.9007,
+        "widthZ": 3.35,
+        "minY": 0.0
+      },
+      "warnings": [
+        "widthZ 3.35 = 路面宽 3.20 + 两条 edge 标线各 0.075 外溢；地面 object 的宽恰为 3.20，精确对齐由 scripts/check_field_obj.py 校验"
+      ]
+    },
+    "models/s_curve.obj": {
+      "owner": "陈林楠",
+      "up": "Y",
+      "origin": {
+        "note": "地面 object(s_curve_Ground) 严格等于 tracks/s_curve.json bbox；与考场坐标一致，无变换",
+        "translateToRearAxle": [0, 0, 0]
+      },
+      "expect": {
+        "lengthX": 26.1317,
+        "widthZ": 17.1317,
+        "minY": 0.0
+      }
+    },
+    "models/right_angle.obj": {
+      "owner": "陈林楠",
+      "up": "Y",
+      "origin": {
+        "note": "地面 object(right_angle_Ground) 严格等于 tracks/right_angle.json bbox；与考场坐标一致，无变换",
+        "translateToRearAxle": [0, 0, 0]
+      },
+      "expect": {
+        "lengthX": 6.875,
+        "widthZ": 6.875,
+        "minY": 0.0
+      },
+      "warnings": [
+        "整体 lengthX/widthZ 6.875 = 地面 6.80 + 标线 0.075 外溢；地面 object 为 6.80，精确对齐由 scripts/check_field_obj.py 校验"
+      ]
     }
   }
 }
