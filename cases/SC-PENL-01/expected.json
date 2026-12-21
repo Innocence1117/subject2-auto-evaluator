@@ -1,0 +1,29 @@
+{
+ "caseId": "SC-PENL-01",
+ "project": "s_curve",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-18",
+ "basis": "GA 1026—2022 6.2.3.5 曲线行驶·车轮触轧道路边缘线（不合格）",
+ "verdict": "fail",
+ "score": null,
+ "violations": [
+  {
+   "ruleId": "R02",
+   "lineId": "arc1",
+   "part": "左前轮",
+   "tStart": 0.09,
+   "penetration": 0.055
+  },
+  {
+   "ruleId": "R02",
+   "lineId": "arc1",
+   "part": "左后轮",
+   "tStart": 2.25,
+   "penetration": 0.055
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1,
+  "penetration": 0.01
+ }
+}

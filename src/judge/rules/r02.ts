@@ -13,7 +13,7 @@
  * 第一版没有做前轮转向角（阿克曼）：Pose 没有转向角字段，轮矩形按车身朝向。
  * 轮心位置是对的（内轮差来自后轴位置），只是前轮矩形少转一个角——留待真实轨迹再调。
  */
-import { SUBSTEPS, TOL, arcPenetration, lerpPose, minSegmentDistance, wheelRects } from "../geometry.ts";
+import { SUBSTEPS, TOL, arcPenetration, lerpPose, minSegmentDistance, polygonBoundaryDistance, wheelRects } from "../geometry.ts";
 import type { Pose, TrackLike, VehicleSpec, Violation } from "../types.ts";
 
 interface Acc {
@@ -32,6 +32,11 @@ export function judgeR02(frames: Pose[], track: TrackLike, v: VehicleSpec, tol =
 
   const wheelLines = track.lines.filter((l) => l.judge === "wheel");
   const arcs = track.arcs ?? [];
+  // 直角的路面是个 L 形凹多边形（region tag 含 "road"）。凹角处不能用"每条边半平面取 min"——
+  // 车过弯后在上方、x 略<3.2 时 inner_bottom(y=3.6) 的半平面会算出 7.23m 的假侵入。
+  // 有 road 区域时改用真·多边形边界距离（pointInPolygon + 点到线段距离）。
+  const road = (track.regions ?? []).find((r) => r.tags?.includes("road"));
+  const halfWidth = (wheelLines[0]?.width ?? 0.15) / 2;
   if (wheelLines.length === 0 && arcs.length === 0) return [];
 
   const acc = new Map<string, Acc>();
@@ -55,9 +60,20 @@ export function judgeR02(frames: Pose[], track: TrackLike, v: VehicleSpec, tol =
       const pose = s === 0 ? frames[i] : lerpPose(frames[i], frames[i + 1], s / SUBSTEPS);
       const wheels = wheelRects(pose, v);
       for (const w of wheels) {
-        for (const line of wheelLines) {
-          const d = minSegmentDistance(w.corners, line);
-          if (d <= -tol) hit(w.id, line.id, -d, pose);
+        if (road) {
+          // 任一 corner 到边界的有向距离为负 = 越界；越出"外沿"（半线宽）之外才算
+          for (const c of w.corners) {
+            const sd = polygonBoundaryDistance(c, road.polygon);
+            if (sd < 0) {
+              const depth = -sd - halfWidth;
+              if (depth > tol) hit(w.id, road.id, depth, pose);
+            }
+          }
+        } else {
+          for (const line of wheelLines) {
+            const d = minSegmentDistance(w.corners, line);
+            if (d <= -tol) hit(w.id, line.id, -d, pose);
+          }
         }
         for (const arc of arcs) {
           let pen = 0;

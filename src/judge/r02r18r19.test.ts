@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { VEHICLE, judge } from "./engine.ts";
-import { angleInArc, arcPenetration, minSegmentDistance, wheelRects, WHEEL_LENGTH, WHEEL_WIDTH } from "./geometry.ts";
+import { angleInArc, arcPenetration, minSegmentDistance, polygonBoundaryDistance, wheelRects, WHEEL_LENGTH, WHEEL_WIDTH } from "./geometry.ts";
 import { judgeR02 } from "./rules/r02.ts";
 import { judgeR18 } from "./rules/r18.ts";
 import { judgeR19 } from "./rules/r19.ts";
@@ -95,11 +95,19 @@ describe("线段距离：直角/侧方的边是线段，不是无限直线", () 
 });
 
 describe("R02 车轮轧道路边缘线（曲线 / 直角）", () => {
+  it("凹角：车在弯上方、x 略<3.2 时用多边形边界距离（真距离，不是 inner_bottom 半平面的 7.23m）", () => {
+    const road = RA.regions!.find((r) => r.tags?.includes("road"))!;
+    const sd = polygonBoundaryDistance([3.15, 8.0], road.polygon);
+    expect(sd).toBeLessThan(0);   // 在路面外
+    expect(sd).toBeGreaterThan(-2); // 不是 7.23 那种假侵入
+  });
+
   it("直角：车轮压出外底边（y=0）→ 报 R02，part 是具体轮胎", () => {
     const v = judgeR02(still(3, 0.6), RA, VEHICLE);
     expect(v.length).toBeGreaterThan(0);
     expect(v[0].ruleId).toBe("R02");
-    expect(v[0].lineId).toBe("ra_edge_outer_bottom");
+    // 2026-12-18：直角改用 road 多边形的边界距离 → lineId 是区域 id（凹角修法）
+    expect(v[0].lineId).toBe("right_angle_road");
     expect(["右后轮", "右前轮"]).toContain(v[0].part);
     expect(v[0].penetration).toBeCloseTo(0.13, 2);
   });

@@ -101,7 +101,7 @@ const EXPECT = [
     source: "合成：从 spawn 沿 +x 直行 8 m（不拐弯 —— 2026-12-17 R02 上线后会判压线）",
     frames: (t) => straight(t, 5, 1.6),
     verdict: "fail",
-    ruleIds: ["R02", "R02", "R02", "R02", "R02", "R02"], // 出弯的 6 处轮-线组合
+    ruleIds: ["R02", "R02", "R02"], // 3 个轮（改 road 多边形后按轮报，不再按 轮×边 拆）
   },
 ];
 

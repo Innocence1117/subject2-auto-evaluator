@@ -295,3 +295,21 @@ export function minSegmentDistance(points: Vec2[], line: FieldLine): number {
   }
   return min;
 }
+
+/**
+ * 点到**多边形边界**的带符号距离（正 = 在多边形内）。
+ *
+ * 凹多边形（右直角的 L 形路面）不能用"每条边半平面取 min"：车过了拐角、在上方而 x 略小于 3.2 时，
+ * `inner_bottom`(y=3.6) 的半平面会算出 7.23m 的假侵入。真距离 = 点到最近边界的欧氏距离。
+ */
+export function polygonBoundaryDistance(p: Vec2, polygon: Vec2[]): number {
+  const inside = pointInPolygon(p, polygon);
+  let dmin = Infinity;
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % polygon.length];
+    const d = pointSegmentDistance(p, a, b);
+    if (d < dmin) dmin = d;
+  }
+  return inside ? dmin : -dmin;
+}
