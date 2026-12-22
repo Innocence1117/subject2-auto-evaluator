@@ -39,23 +39,24 @@
       "owner": "陈林楠",
       "up": "Y",
       "origin": {
-        "note": "地面 object(hill_start_Ground) 严格等于 tracks/hill_start.json bbox；与考场坐标一致，无变换",
+        "note": "地面 object(hill_start_Ground) 严格等于 tracks/hill_start.json bbox；含两根立体桩杆，Y-up、OBJ.z = −2D.y（docs/coords.md §1），与考场坐标一致，无变换",
         "translateToRearAxle": [0, 0, 0]
       },
       "expect": {
         "lengthX": 27.9007,
-        "widthZ": 3.35,
+        "widthZ": 3.8,
+        "heightY": 3.191563,
         "minY": 0.0
       },
       "warnings": [
-        "widthZ 3.35 = 路面宽 3.20 + 两条 edge 标线各 0.075 外溢；地面 object 的宽恰为 3.20，精确对齐由 scripts/check_field_obj.py 校验"
+        "widthZ 3.80 = 两根桩杆外沿 ±1.90（x=20.915632, y=±1.85, r=0.05）；地面 object 宽 3.20 严格等于 track bbox，标线外溢半宽 0.075 在 ±1.675 内，精确对齐由 scripts/check_field_obj.py 校验"
       ]
     },
     "models/s_curve.obj": {
       "owner": "陈林楠",
       "up": "Y",
       "origin": {
-        "note": "地面 object(s_curve_Ground) 严格等于 tracks/s_curve.json bbox；与考场坐标一致，无变换",
+        "note": "地面 object(s_curve_Ground) 严格等于 tracks/s_curve.json bbox；Y-up、OBJ.z = −2D.y（docs/coords.md §1），与考场坐标一致，无变换",
         "translateToRearAxle": [0, 0, 0]
       },
       "expect": {
@@ -68,7 +69,7 @@
       "owner": "陈林楠",
       "up": "Y",
       "origin": {
-        "note": "地面 object(right_angle_Ground) 严格等于 tracks/right_angle.json bbox；与考场坐标一致，无变换",
+        "note": "地面 object(right_angle_Ground) 严格等于 tracks/right_angle.json bbox；Y-up、OBJ.z = −2D.y（docs/coords.md §1），与考场坐标一致，无变换",
         "translateToRearAxle": [0, 0, 0]
       },
       "expect": {

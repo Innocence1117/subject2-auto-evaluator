@@ -55,10 +55,10 @@ def main():
             continue
         b = box_of(verts, obj_idx[ground])
         t = json.load(open(os.path.join(ROOT, "tracks", key + ".json"), encoding="utf-8"))["bbox"]
-        # OBJ: X=axis0, Z=axis2（track 的 y = OBJ 的 Z）
+        # OBJ: X=axis0, Z=axis2；docs/coords.md §1 规定 OBJ.z = −2D.y，故 Z 跟 −t.y1/−t.y0 比
         checks = [
             ("X", b[0][0], b[0][1], t["x0"], t["x1"]),
-            ("Z", b[2][0], b[2][1], t["y0"], t["y1"]),
+            ("Z", b[2][0], b[2][1], -t["y1"], -t["y0"]),
         ]
         for axis, o0, o1, t0, t1 in checks:
             ok = abs(o0 - t0) <= TOL and abs(o1 - t1) <= TOL
@@ -73,6 +73,22 @@ def main():
             ok = abs(gy1 - rise) <= TOL
             print("%-12s %-6s 地面最高Y=%8.4f  rise=%8.4f  %s"
                   % (key, "rise", gy1, rise, "✅" if ok else "❌"))
+            if not ok:
+                failed += 1
+            # 坡道桩杆：防生成器漏建立体桩杆（会导致整体 Z 从 ±1.9 缩到 ±1.675）
+            td = json.load(open(os.path.join(ROOT, "tracks", key + ".json"), encoding="utf-8"))
+            for pole in td["poles"]:
+                name = key + "_" + pole["id"]
+                ok = name in obj_idx
+                print("%-12s %-6s 桩杆 object %-30s %s" % (key, "poles", name, "✅" if ok else "❌"))
+                if not ok:
+                    failed += 1
+            exp_z0 = min(-p["p"][1] - p["radius"] for p in td["poles"])
+            exp_z1 = max(-p["p"][1] + p["radius"] for p in td["poles"])
+            whole = box_of(verts, range(len(verts)))
+            ok = abs(whole[2][0] - exp_z0) <= TOL and abs(whole[2][1] - exp_z1) <= TOL
+            print("%-12s %-6s 整体Z[%8.4f,%8.4f] 期望[%8.4f,%8.4f]  %s"
+                  % (key, "poles", whole[2][0], whole[2][1], exp_z0, exp_z1, "✅" if ok else "❌"))
             if not ok:
                 failed += 1
     print("\n" + ("全部一致：3 个场地 OBJ 尺寸与 track.bbox 吻合。" if failed == 0
