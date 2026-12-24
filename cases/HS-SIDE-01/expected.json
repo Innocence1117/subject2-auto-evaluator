@@ -1,0 +1,23 @@
+{
+ "caseId": "HS-SIDE-01",
+ "project": "hill_start",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-25",
+ "basis": "GA 1026—2022 6.2.3.3 e) / 5.2.4 车身距右侧道路边缘线超出 30cm 未超出 50cm，扣 10 分",
+ "verdict": "pass",
+ "score": 90,
+ "violations": [
+  {
+   "ruleId": "R10",
+   "lineId": "hill_edge_right",
+   "part": "body",
+   "tStart": 17.1,
+   "penetration": 0.4,
+   "points": 10
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1,
+  "penetration": 0.01
+ }
+}

@@ -21,6 +21,10 @@ import { judgeR02 } from "./rules/r02.ts";
 import { judgeR18 } from "./rules/r18.ts";
 import { judgeR19 } from "./rules/r19.ts";
 import { judgeR07 } from "./rules/r07.ts";
+import { judgeR09 } from "./rules/r09.ts";
+import { judgeR10 } from "./rules/r10.ts";
+import { judgeR11 } from "./rules/r11.ts";
+import { judgeR12 } from "./rules/r12.ts";
 import type { JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -60,6 +64,24 @@ function failReasonOf(x: Violation): string {
       return `R19 车身触碰库位边线（${x.lineId}，扣 ${x.points ?? 10} 分）`;
     case "R07":
       return `R07 出库转向灯（${x.lineId === "R07.wrong_side" ? "用错侧" : "未开左灯"}，扣 ${x.points ?? 10} 分）`;
+    case "R09": {
+      const d = (x.penetration * 100).toFixed(1);
+      return x.verdict === "fail"
+        ? `R09 前保险杠未定于桩杆线（偏离 ${d}cm > 50cm，不合格）`
+        : `R09 前保险杠未定于桩杆线（偏离 ${d}cm，扣 ${x.points ?? 10} 分）`;
+    }
+    case "R10": {
+      const d = (x.penetration * 100).toFixed(1);
+      return x.verdict === "fail"
+        ? `R10 停车后车身右侧距边缘线 ${d}cm > 50cm，不合格`
+        : `R10 停车后车身右侧距边缘线 ${d}cm，扣 ${x.points ?? 10} 分`;
+    }
+    case "R11":
+      return x.verdict === "fail"
+        ? `R11 起步时车辆后溜 ${(x.penetration * 100).toFixed(0)}cm > 30cm，不合格`
+        : `R11 起步时车辆后溜 ${(x.penetration * 100).toFixed(0)}cm，扣 ${x.points ?? 10} 分`;
+    case "R12":
+      return "R12 起步超过 30s（停稳后 30s 时沿坡前方位移仍 < 0.5m）";
     case "R03":
       return `R03 中途停车（${x.tStart.toFixed(2)}s 起停 ${(x.tEnd - x.tStart).toFixed(1)}s，扣 ${x.points ?? 5} 分）`;
     case "R05":
@@ -117,7 +139,12 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     ...judgeR03(frames, track, phaseTrack),
     // R07 侧方出库转向灯（扣 10 分；需要帧里的 delta / signal）
     ...judgeR07(frames, track, phaseTrack),
-    // R02 / R03 / R05 / R07…R14 待接入
+    // 坡道 4 条：R09 前保险杠未定于桩杆线 / R10 右侧距 / R11 后溜 / R12 起步超 30s
+    ...judgeR09(frames, track, v),
+    ...judgeR10(frames, track, v),
+    ...judgeR11(frames, track, v),
+    ...judgeR12(frames, track, v),
+    // R13 / R14 待接入
   ];
 
   // 按发生时刻排序，报告里时间轴才对得上
@@ -127,7 +154,11 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
   const deducted = violations.reduce((sum, x) => sum + (x.points ?? 0), 0);
   const score = Math.max(0, 100 - deducted);
 
-  const failed = violations.find((x) => FAIL_RULES.has(x.ruleId));
+  // 阶梯罚则（R09/R10/R11）同一个 ruleId 既可能是不合格、也可能是扣 10 分 ——
+  // 所以先看 violation 自己的 `verdict`；没写的（旧规则）才回退到 FAIL_RULES。
+  const failed = violations.find(
+    (x) => x.verdict === "fail" || (x.verdict === undefined && FAIL_RULES.has(x.ruleId)),
+  );
   if (failed) {
     return {
       verdict: "fail",

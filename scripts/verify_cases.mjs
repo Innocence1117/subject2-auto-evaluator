@@ -6,7 +6,7 @@ const { judge } = await import("../src/judge/engine.ts");
 let pass = 0, fail = 0;
 const ok = (m, c, d="") => { if (c) { pass++; console.log("  ✓ " + m); } else { fail++; console.log("  ✗ " + m + " " + d); } };
 
-for (const id of ["RP-BODY-01", "RP-STD-01", "RP-TIME-01", "RP-NOTIN-01", "RP-ORD-01", "RP-STOP-01", "PP-STD-01", "PP-BODY-01", "PP-WHEEL-01", "PP-TOUCH-01", "PP-STOP-01", "PP-TIME-01", "PP-SIG-01", "SC-STD-01", "SC-PENL-01", "SC-PENR-01", "RA-STD-01", "RA-PENI-01", "RA-PENO-01", "PP-EXIT-01"]) {
+for (const id of ["RP-BODY-01", "RP-STD-01", "RP-TIME-01", "RP-NOTIN-01", "RP-ORD-01", "RP-STOP-01", "PP-STD-01", "PP-BODY-01", "PP-WHEEL-01", "PP-TOUCH-01", "PP-STOP-01", "PP-TIME-01", "PP-SIG-01", "SC-STD-01", "SC-PENL-01", "SC-PENR-01", "RA-STD-01", "RA-PENI-01", "RA-PENO-01", "PP-EXIT-01", "HS-STD-01", "HS-FIX-01", "HS-SIDE-01", "HS-ROLL-01", "HS-TIME-01", "HS-STOP-01"]) {
   const traj = load(`cases/${id}/trajectory.json`);
   const exp = load(`cases/${id}/expected.json`);
   const track = load(`tracks/${exp.project}.json`);

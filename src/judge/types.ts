@@ -100,6 +100,15 @@ export interface ArcSpec {
   side?: string;
 }
 
+export interface SlopeSpec {
+  grade: number;
+  angleRad: number;
+  slopeLength: number;
+  horizontalRun: number;
+  rise: number;
+  note?: string;
+}
+
 export interface TrackLike {
   project: string;
   lines: FieldLine[];
@@ -107,6 +116,8 @@ export interface TrackLike {
   arcs?: ArcSpec[];
   /** 判定用的区域多边形（R04 的触发区在 tags 里含 "zone"） */
   regions?: Region[];
+  /** 坡道（R09/R11/R12 的沿坡距离换算用） */
+  slope?: SlopeSpec;
   rules?: Record<string, unknown>;
 }
 

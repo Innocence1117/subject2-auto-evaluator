@@ -16,6 +16,7 @@
  */
 
 import type { PhaseTrack } from "../state.ts";
+import { findHillStop } from "./hill.ts";
 import type { Pose, TrackLike, Violation } from "../types.ts";
 
 export interface R03Config {
@@ -122,12 +123,18 @@ export function judgeR03(frames: Pose[], track: TrackLike, pt: PhaseTrack): Viol
   const stops = findStops(frames, vStop, tStop, phaseAt);
   const reversals = reversalTimes(frames);
 
+  // 坡道：「定点停稳一次（含熄火后重新点火期间）」是规定动作，整段豁免 R03。
+  // 坡道没有库位相位（phaseAt 一直 APPROACH），所以不走 phase 白名单，单独认那一段停稳。
+  // `findHillStop` = 最后一段 |v|<0.05 持续≥1s 的停稳（先中途停再定点停时，取定点停那一 段）。
+  const hillStop = track.project === "hill_start" ? findHillStop(frames) : null;
+
   // 白名单："每个位置只许一次"
   const usedSlot = new Set<string>();
   const usedReversal = new Set<number>();
 
   const out: Violation[] = [];
   for (const s of stops) {
+    if (hillStop && s.tStart <= hillStop.t1 + 1e-9 && s.tEnd >= hillStop.t0 - 1e-9) continue; // 定点停稳
     const atSlot = s.phase === "IN_LIB" || s.phase === "IN_SPOT";
     if (atSlot) {
       const key = `slot:${s.phase}`;

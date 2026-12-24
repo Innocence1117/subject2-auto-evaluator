@@ -1,0 +1,22 @@
+{
+ "caseId": "HS-FIX-01",
+ "project": "hill_start",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-25",
+ "basis": "GA 1026—2022 6.2.3.3 a) 前后超出 50cm，不合格",
+ "verdict": "fail",
+ "score": null,
+ "violations": [
+  {
+   "ruleId": "R09",
+   "lineId": "hill_stop_pole_line",
+   "part": "前保险杠",
+   "tStart": 17.6,
+   "penetration": 0.6
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1,
+  "penetration": 0.01
+ }
+}

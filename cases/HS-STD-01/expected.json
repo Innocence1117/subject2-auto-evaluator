@@ -1,0 +1,11 @@
+{
+ "caseId": "HS-STD-01",
+ "project": "hill_start",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2026-12-25",
+ "basis": "GA 1026—2022 5.2.4 / 6.2.3.3 坡道定点停车和起步（标准通过）",
+ "verdict": "pass",
+ "score": 100,
+ "violations": [],
+ "tolerance": {}
+}
