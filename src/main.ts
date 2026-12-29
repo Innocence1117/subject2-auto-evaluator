@@ -1,5 +1,9 @@
 import { judge } from './judge/engine.ts';
 import { VEHICLE } from './judge/engine.ts';
+import { adviceFor, ruleNameOf } from './report/advice.ts';
+import { snapshotSvg } from './report/snapshot.ts';
+import { renderReportHtml } from './report/report.ts';
+import { initialDrive, inputFromKeys, stepDrive, toPose } from './sim/drive.ts';
 
 const W = 800;
 const H = 600;
@@ -264,21 +268,14 @@ if (traj) {
 
 // ── 5. 证据卡 ──
 function adviceOf(ruleId: string) {
-  return '（一句建议模板待接入）';
+  return adviceFor({ ruleId });
 }
 
 if (traj && result) {
-  //为每条违规生成俯视图缩略图：把画布切到该违规最严重的帧，copy
-  const thumbs: string[] = [];
-  for (const v of result.violations) {
-    frameIndex = frameOfTime(v.worst?.t ?? v.tStart);
-    draw(currentPose(), v.lineId);
-    const thumb = document.createElement('canvas');
-    thumb.width = 240;
-    thumb.height = 180;
-    thumb.getContext('2d')!.drawImage(canvas, 0, 0, 240, 180);
-    thumbs.push(thumb.toDataURL('image/jpeg', 0.7));
-  }
+  // 每条违规的俯视截图：headless 的 SVG 快照（车身/四轮/红色触发线/侵入 hatch）
+  const thumbs: string[] = result.violations.map((v: any) =>
+    'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(snapshotSvg(track, v)),
+  );
   frameIndex = 0;
   highlightId = null;
 
@@ -294,7 +291,7 @@ if (traj && result) {
     const depth = v.penetration ? `${(v.penetration * 100).toFixed(1)} cm` : '—';
     card.innerHTML = `
       <img src="${thumbs[i]}" style="width:100%;display:block;border-radius:4px;margin-bottom:6px">
-      <div><b style="color:#ff6b6b">${v.ruleId}</b> · ${v.tStart.toFixed(2)}s · ${v.part}</div>
+      <div><b style="color:#ff6b6b">${v.ruleId} ${ruleNameOf(v.ruleId)}</b> · ${v.tStart.toFixed(2)}s · ${v.part}</div>
       <div>${v.lineId} · 侵入 ${depth}${v.points !== undefined ? ' · 扣 ' + v.points + ' 分' : ''}</div>
       <div style="color:#999">${adviceOf(v.ruleId)}</div>
     `;
@@ -306,6 +303,60 @@ if (traj && result) {
     });
     cards.appendChild(card);
   });
+
+  // P0-6 报告导出：单文件 HTML（<300KB），离线可开
+  const exportBtn = document.createElement('button');
+  exportBtn.textContent = '下载报告 HTML';
+  exportBtn.style.cssText = 'display:block;margin:8px 0 16px;padding:8px 14px;font-size:14px;cursor:pointer;';
+  exportBtn.addEventListener('click', () => {
+    const html = renderReportHtml(track, caseId, result);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = `${caseId}.html`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  document.body.appendChild(exportBtn);
 }
 
 draw(currentPose());
+
+// ── 6. P0-2 键盘可驾驶：?mode=drive&project=reverse_park ──
+if (mode === 'drive') {
+  const keys = new Set<string>();
+  window.addEventListener('keydown', (ev) => {
+    const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+    keys.add(k);
+    if (k === ' ' || k.startsWith('Arrow')) ev.preventDefault();
+  });
+  window.addEventListener('keyup', (ev) => {
+    keys.delete(ev.key.length === 1 ? ev.key.toLowerCase() : ev.key);
+  });
+
+  let st = initialDrive(track.spawn);
+  let accT = 0;
+  let last = performance.now();
+  const DT = 1 / 60;
+
+  const loop = (now: number) => {
+    accT += (now - last) / 1000;
+    last = now;
+    // 固定 60Hz 步长（掉帧也不改步长）
+    let n = 0;
+    while (accT >= DT && n < 8) {
+      st = stepDrive(st, inputFromKeys(keys));
+      accT -= DT;
+      n++;
+    }
+    draw(toPose(st));
+    ctx.fillStyle = '#ffe082';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(
+      `v=${st.v.toFixed(2)} m/s · 方向盘 ${st.steer.toFixed(0)}° · δ ${((st.delta * 180) / Math.PI).toFixed(1)}° · W/S 油门刹车 A/D 转向 空格急刹`,
+      12,
+      42,
+    );
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
