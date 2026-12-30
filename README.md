@@ -81,7 +81,7 @@ node cli/judge.ts tracks/parallel_park.json cases/PP-BODY-01/trajectory.json --f
 
 页面不报错 → 打开一个 replay 用例 → 点红点能跳帧并高亮触发线 → 证据卡五样都在（规则名 / 时刻 / 俯视截图 / 侵入深度 / 一句建议）→ 「下载报告 HTML」能存下文件。
 
-再往下（可选）：`pnpm test`（191 条）、`pnpm smoke`（五项目冒烟 5/5）。
+再往下（可选）：`pnpm test`（201 条）、`pnpm smoke`（五项目冒烟 5/5）。
 
 ## 文档索引
 
@@ -110,13 +110,13 @@ node cli/judge.ts tracks/parallel_park.json cases/PP-BODY-01/trajectory.json --f
 - [ ] 判罚口径有依据（GA 1026—2022 条款号），人工判断有署名与日期
 - [ ] 不宣称"全国通用考场"——只说"一个可配置的考场"
 
-## 当前进度（2026-12-29）
+## 当前进度（2026-12-30）
 
 - ✅ **场地 5 项目**：`tracks/` 五份数据 + 白模 + 尺寸表（`docs/DIMENSIONS.md` 等）
-- ✅ **判定引擎 13 / 15 条生效规则**：R01–R07、R09–R12、R18、R19（R14 默认关；R13 待做）
+- ✅ **判定引擎 14 / 15 条生效规则**：R01–R07、R09–R13、R18、R19（R14 默认关）
 - ✅ **判定用例 26 / 32**：倒库 6 + 侧方 8 + 曲线 3 + 直角 3 + 坡道 6
 - ✅ **无头 CLI**：`node cli/judge.ts <track> <trajectory>`（无 DOM）
 - ✅ **2D 回放与报告**：时间轴红点 / 跳帧高亮 / 证据卡（SVG 俯视截图 · 一句建议）/ 单文件 HTML 导出
 - ✅ **可驾驶车辆模型**：`src/sim/drive.ts`（后轴自行车模型，60Hz，`?mode=drive` 键盘可开）
-- ✅ 测试：vitest 191 · verify_cases 172 · smoke 5/5
-- 🚧 剩余：R13 直角转向灯 + 6 条用例（SC 3、RA 3）→ 32/32 · 14/15
+- ✅ 测试：vitest 201 · verify_cases 172 · smoke 5/5
+- 🚧 剩余：6 条用例（SC 3、RA 3）→ 32/32

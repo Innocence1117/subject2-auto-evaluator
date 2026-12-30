@@ -10,7 +10,7 @@ for (const id of ["RP-BODY-01", "RP-STD-01", "RP-TIME-01", "RP-NOTIN-01", "RP-OR
   const traj = load(`cases/${id}/trajectory.json`);
   const exp = load(`cases/${id}/expected.json`);
   const track = load(`tracks/${exp.project}.json`);
-  const frames = traj.frames.map((f, i) => ({ t: f.t ?? i * (traj.dt ?? 0.05), x: f.x, y: f.y, theta: f.theta, v: f.v, ...(f.delta !== undefined ? { delta: f.delta } : {}), ...(f.signal !== undefined ? { signal: f.signal } : {}) }));
+  const frames = traj.frames.map((f, i) => ({ t: f.t ?? i * (traj.dt ?? 0.05), x: f.x, y: f.y, theta: f.theta, v: f.v, ...(f.delta !== undefined ? { delta: f.delta } : {}), ...(f.signal !== undefined ? { signal: f.signal } : {}), ...(f.frontWheelDeg !== undefined ? { frontWheelDeg: f.frontWheelDeg } : {}) }));
   const r = judge(track, frames);
   console.log(`\n== ${id}`);
   ok("结论一致", r.verdict === exp.verdict, `got=${r.verdict} want=${exp.verdict}`);

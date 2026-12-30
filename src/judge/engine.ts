@@ -25,6 +25,7 @@ import { judgeR09 } from "./rules/r09.ts";
 import { judgeR10 } from "./rules/r10.ts";
 import { judgeR11 } from "./rules/r11.ts";
 import { judgeR12 } from "./rules/r12.ts";
+import { judgeR13 } from "./rules/r13.ts";
 import type { JudgeResult, Pose, TrackLike, VehicleSpec, Violation } from "./types.ts";
 
 /** 参考车：大众新桑塔纳（coords.md §2） */
@@ -82,6 +83,10 @@ function failReasonOf(x: Violation): string {
         : `R11 起步时车辆后溜 ${(x.penetration * 100).toFixed(0)}cm，扣 ${x.points ?? 10} 分`;
     case "R12":
       return "R12 起步超过 30s（停稳后 30s 时沿坡前方位移仍 < 0.5m）";
+    case "R13": {
+      if (x.lineId === "R13.not_off") return `R13 直角转弯转向灯（转完未关灯，扣 ${x.points ?? 10} 分）`;
+      return `R13 直角转弯转向灯（${x.lineId === "R13.wrong_side" ? "用错侧" : "未开灯"}，扣 ${x.points ?? 10} 分）`;
+    }
     case "R03":
       return `R03 中途停车（${x.tStart.toFixed(2)}s 起停 ${(x.tEnd - x.tStart).toFixed(1)}s，扣 ${x.points ?? 5} 分）`;
     case "R05":
@@ -144,7 +149,9 @@ export function judge(track: TrackLike, frames: Pose[], opts: JudgeOptions = {})
     ...judgeR10(frames, track, v),
     ...judgeR11(frames, track, v),
     ...judgeR12(frames, track, v),
-    // R13 / R14 待接入
+    // R13 直角转弯转向灯（前轮转角 + 信号；两条独立扣分项）
+    ...judgeR13(frames, track, v),
+    // R14 待接入
   ];
 
   // 按发生时刻排序，报告里时间轴才对得上

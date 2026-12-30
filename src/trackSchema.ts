@@ -111,6 +111,13 @@ export const TrackSchema = z.object({
   bbox: z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() }),
   /** 仅坡道：2D 坐标是水平投影，坡度必须另存，否则 R09 的沿坡距离算不对 */
   slope: SlopeSchema.optional(),
+  /** 仅直角：拐角参数；direction 决定 R13 判哪一侧的灯（left / right） */
+  corner: z.object({
+    angleDeg: z.number(),
+    innerFillet: z.number(),
+    approachLength: z.number(),
+    direction: z.enum(["left", "right"]).optional(),
+  }).optional(),
   /** 数据本身已知的问题，进 CI 时只提示不失败 */
   openQuestions: z.array(z.string()).optional(),
 });

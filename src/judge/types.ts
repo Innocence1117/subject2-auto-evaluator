@@ -14,6 +14,11 @@ export interface Pose {
   delta?: number;
   /** 该采样点的转向灯状态。可选；缺省按 "none"（R07 用） */
   signal?: "left" | "right" | "none";
+  /**
+   * 前轮转角（度），正 = 向左。R13 用（δ_turn=5° 是这个，不是方向盘角）。
+   * 与 `delta`（方向盘转角）区分：δ = steerWheel / 15.43，±35° clamp。
+   */
+  frontWheelDeg?: number;
 }
 
 /** 场地线（与 tracks/*.json 的 FieldLine 同构） */

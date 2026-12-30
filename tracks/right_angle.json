@@ -187,6 +187,7 @@
   "corner": {
     "angleDeg": 90.0,
     "innerFillet": 0.0,
-    "approachLength": 6.8
+    "approachLength": 6.8,
+    "direction": "left"
   }
 }
