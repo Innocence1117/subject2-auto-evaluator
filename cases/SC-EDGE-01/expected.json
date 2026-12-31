@@ -1,0 +1,11 @@
+{
+ "caseId": "SC-EDGE-01",
+ "project": "s_curve",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2027-01-03",
+ "basis": "GA 1026—2022 6.2.3.5 曲线行驶·车轮轧道路边缘线：侵入 1cm < 容差 2cm 不判",
+ "verdict": "pass",
+ "score": 100,
+ "violations": [],
+ "tolerance": {}
+}

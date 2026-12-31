@@ -1,0 +1,22 @@
+{
+ "caseId": "RA-SIG-01",
+ "project": "right_angle",
+ "labeledBy": "林呈睿",
+ "labeledAt": "2027-01-03",
+ "basis": "GA 1026—2022 6.2.3.6 b) 转弯前不使用或错误使用转向灯，扣10分",
+ "verdict": "pass",
+ "score": 90,
+ "violations": [
+  {
+   "ruleId": "R13",
+   "lineId": "R13.not_on",
+   "part": "转向灯",
+   "tStart": 4.2,
+   "penetration": 0,
+   "points": 10
+  }
+ ],
+ "tolerance": {
+  "tStart": 0.1
+ }
+}

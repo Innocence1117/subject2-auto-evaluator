@@ -7,14 +7,17 @@
  * 判据（规则表 §3.R13 + 王梓钰 12-23 预审）：
  *   tTurn     = first |δ| > 5° 且 v > 0.2        （δ = **前轮转角**，不是方向盘角 ±540°）
  *   ① 未开/错开： [tTurn − 3.0, tTurn] 里 side 方向的灯不是全程亮 → not_on / wrong_side，扣 10
- *   tStraight = t > tTurn 且 |δ| < 2° 且**已出弯**（四角全在 right_angle_road 外）
+ *   tStraight = t > tTurn 且 |δ| < 2° 且**已出弯**（四角全在 right_angle_zone 外）
  *   ② 转完未关： [tStraight, tStraight + 3.0] 里 side 方向的灯全程亮 → not_off，扣 10
  *
  * 三条坑（都来自 12-23 预审）：
  *  - `Pose.delta` 是「方向盘转角（度）」；R13 的 δ 是**前轮转角** → 用单独字段 `frontWheelDeg`（度）。
  *  - `side` 不写死左转：读 `track.corner.direction`（当前 right_angle 数据 = "left"）。
  *  - 两条是独立扣分项；同一份报告可以出现两条 R13（不要按 ruleId 去重）。
- *  - 「已出弯」不能拍脑袋：用 `right_angle_road` 区域，四角全出去才算。
+ *  - 「已出弯」不能拍脑袋：用 `right_angle_zone`（L 形项目区）四角全出去才算。
+ *    （不能把 `right_angle_road` 当"直角区"：那是 12-18 为 R02 凹角补的延长路 y→12，车开过 12 会先吃 R02。）
+ *  - T_hold=3.0s 不是 GA 1026 科目二原文（§6.2.3.6 只说「转弯前使用」）；
+ *    「开灯少于 3s」出自 §6.3.2.1.2 w)（科目三通用评判）→ **项目加严**，与 R07 同口径。
  *
  * 没有 `frontWheelDeg` 的旧轨迹 → tTurn 找不到 → 不判（不把「没数据」当「没开灯」）。
  */
